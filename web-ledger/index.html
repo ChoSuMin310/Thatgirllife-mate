@@ -7,45 +7,45 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: #f4f6fa; color: #222; }
-    header { background: #2f5bea; color: #fff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: #f6f7f9; color: #181a1f; }
+    header { background: #ffffff; color: #181a1f; border-bottom: 1px solid #e6e9ef; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
     header h1 { margin: 0; font-size: 20px; }
     .hdr-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .sync-tag { font-size: 12px; background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 999px; }
-    header input { padding: 6px 10px; border-radius: 8px; border: none; font-size: 15px; }
-    nav { display: flex; background: #fff; border-bottom: 1px solid #e3e6ee; }
-    nav button { flex: 1; padding: 14px; border: none; background: none; font-size: 15px; cursor: pointer; color: #666; }
-    nav button.on { color: #2f5bea; font-weight: 700; border-bottom: 3px solid #2f5bea; }
+    .sync-tag { font-size: 12px; color: #666d7a; background: #f2f4f8; padding: 4px 10px; border-radius: 999px; }
+    header input { padding: 6px 10px; border-radius: 8px; border: 1px solid #d6dae3; background: #fff; color: #181a1f; font-size: 14px; }
+    nav { display: flex; background: #fff; border-bottom: 1px solid #e6e9ef; }
+    nav button { flex: 1; padding: 13px; border: none; background: none; font-size: 14px; cursor: pointer; color: #666d7a; font-weight: 600; }
+    nav button.on { color: #181a1f; font-weight: 700; border-bottom: 2px solid #181a1f; }
     main { max-width: 1160px; margin: 0 auto; padding: 16px; }
-    .box { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+    .box { background: #fff; border: 1px solid #e6e9ef; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
     .box h2 { margin: 0 0 12px; font-size: 16px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .stat { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
-    .stat span { color: #888; font-size: 13px; }
+    .stat { background: #fff; border: 1px solid #e6e9ef; border-radius: 14px; padding: 16px; }
+    .stat span { color: #666d7a; font-size: 13px; }
     .stat b { display: block; font-size: 20px; margin: 4px 0; }
-    .stat small { color: #2f5bea; }
+    .stat small { color: #666d7a; }
     .chart { position: relative; height: 260px; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { padding: 8px 6px; border-bottom: 1px solid #eef0f4; text-align: left; }
-    th { color: #888; font-weight: 500; }
-    td small { display: block; color: #999; font-size: 12px; }
+    th { color: #666d7a; font-weight: 500; }
+    td small { display: block; color: #8a92a0; font-size: 12px; }
     .r { text-align: right; }
-    .warn { color: #d9480f; font-weight: 700; }
-    .ok { color: #1971c2; font-weight: 700; }
+    .warn { color: #dc2626; font-weight: 700; }
+    .ok { color: #0f766e; font-weight: 700; }
     .point { color: #0b7285; font-weight: 700; }
-    .empty { text-align: center; color: #aaa; padding: 20px; }
+    .empty { text-align: center; color: #8a92a0; padding: 20px; }
     form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     input, select, button { font: inherit; }
-    form input, form select, .filters input, .filters select { padding: 8px; border: 1px solid #d6dae3; border-radius: 8px; }
-    .btn { padding: 8px 16px; border: none; border-radius: 8px; background: #2f5bea; color: #fff; cursor: pointer; }
-    .btn.gray { background: #8a93a6; color: #fff; }
-    .del { padding: 3px 8px; border: 1px solid #f0b4b4; background: #fff; color: #d33; border-radius: 6px; cursor: pointer; font-size: 12px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 700; }
-    .badge.me { background: #e3ecff; color: #2f5bea; }
-    .badge.other { background: #ffe9e0; color: #e0602d; }
-    .badge.fixed { background: #edf2ff; color: #364fc7; margin-left: 4px; }
-    #preview { width: 100%; color: #2f5bea; font-size: 13px; min-height: 18px; }
+    form input, form select, .filters input, .filters select { padding: 8px; border: 1px solid #d6dae3; border-radius: 8px; background: #fff; color: #181a1f; }
+    .btn { padding: 8px 16px; border: 1px solid #1f2937; border-radius: 8px; background: #1f2937; color: #fff; cursor: pointer; font-weight: 600; }
+    .btn.gray { background: #fff; color: #181a1f; border-color: #d6dae3; }
+    .del { padding: 3px 8px; border: 1px solid #fecaca; background: #fffafa; color: #dc2626; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 700; background: #eef1f6; color: #334155; }
+    .badge.me { background: #e6f4f1; color: #0f766e; }
+    .badge.other { background: #fef2f2; color: #dc2626; }
+    .badge.fixed { background: #eef2ff; color: #3730a3; margin-left: 4px; }
+    #preview { width: 100%; color: #0f766e; font-size: 13px; min-height: 18px; }
     .filters { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
     ul.list { list-style: none; padding: 0; margin: 12px 0 0; }
     ul.list li { padding: 10px 0; border-bottom: 1px solid #eef0f4; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -53,7 +53,7 @@
 </head>
 <body>
   <header>
-    <h1>💰 나의 자산 가계부</h1>
+    <h1>나의 자산 가계부</h1>
     <div class="hdr-right">
       <span class="sync-tag" id="syncStatus">로컬 저장 준비 중...</span>
       <input type="month" id="month" />
@@ -69,7 +69,7 @@
       <div class="stats" id="summary"></div>
       <div class="grid">
         <div class="box">
-          <h2>🏦 계좌별 현재 잔액 · 결제일 출금 예정 · 결제일 이후 예상 잔액</h2>
+          <h2>계좌별 현재 잔액 · 결제일 출금 예정 · 결제일 이후 예상 잔액</h2>
           <table>
             <thead>
               <tr>
@@ -85,7 +85,7 @@
           </table>
         </div>
         <div class="box">
-          <h2>🎁 페이·멤버십 적립금 현황</h2>
+          <h2>페이·멤버십 적립금 현황</h2>
           <table>
             <thead>
               <tr>
@@ -109,18 +109,18 @@
         </div>
       </div>
       <div class="box">
-        <h2>📈 월별 추이 (나 / 엄마 계좌)</h2>
+        <h2>월별 추이</h2>
         <div class="chart"><canvas id="chTrend"></canvas></div>
       </div>
     </section>
 
     <section id="transactions" hidden>
       <div class="box">
-        <h2>✏️ 지출 입력</h2>
+        <h2>지출 입력</h2>
         <form id="txForm">
           <input type="date" id="tDate" required />
           <input type="text" inputmode="numeric" data-money="1" id="tAmt" placeholder="금액" required style="width:135px" />
-          <input id="tMer" placeholder="사용처 (예: 스타벅스)" required />
+          <input id="tMer" placeholder="사용처" required />
           <select id="tCat"></select>
           <select id="tPay" required></select>
           <input id="tMemo" placeholder="메모 (선택)" />
@@ -131,7 +131,7 @@
       <div class="box">
         <div class="filters">
           <select id="fOwner"></select>
-          <input id="fQ" placeholder="🔍 사용처·메모 검색" />
+          <input id="fQ" placeholder="사용처·메모 검색" />
           <b id="txTotal" style="margin-left:auto"></b>
         </div>
         <table>
@@ -154,12 +154,12 @@
     <section id="settings" hidden>
       <div class="grid">
         <div class="box">
-          <h2>🏦 계좌 등록</h2>
+          <h2>계좌 등록</h2>
           <form id="accForm">
-            <input id="aBank" placeholder="은행 (예: 국민은행)" required />
-            <input id="aName" placeholder="별칭 (예: 월급통장)" required />
+            <input id="aBank" placeholder="은행" required />
+            <input id="aName" placeholder="계좌명" required />
             <input id="aOwner" placeholder="소유자" list="owners" required style="width:90px" />
-            <datalist id="owners"><option>나</option><option>엄마</option></datalist>
+            <datalist id="owners"><option>나</option></datalist>
             <input type="text" inputmode="numeric" data-money="1" id="aBal" placeholder="현재 잔액" required style="width:145px" />
             <input id="aNum" placeholder="끝 4자리 (선택)" maxlength="4" style="width:120px" />
             <button class="btn">등록</button>
@@ -167,7 +167,7 @@
           <ul class="list" id="accList"></ul>
         </div>
         <div class="box">
-          <h2>💳 카드 등록</h2>
+          <h2>카드 등록</h2>
           <form id="cardForm">
             <input id="cName" placeholder="카드 이름" required />
             <input id="cIssuer" placeholder="카드사" required style="width:100px" />
@@ -181,9 +181,9 @@
       </div>
 
       <div class="box">
-        <h2>🔁 고정 지출 자동 연결 (계좌 자동이체 · 카드 정기결제)</h2>
+        <h2>고정 지출 자동 연결</h2>
         <form id="fixedForm">
-          <input id="fName" placeholder="고정지출명 (예: 통신비, 넷플릭스)" required />
+          <input id="fName" placeholder="고정지출명" required />
           <input type="text" inputmode="numeric" data-money="1" id="fAmt" placeholder="월 금액(원)" required style="width:145px" />
           <input type="number" id="fDay" placeholder="매월 일(1~31)" min="1" max="31" required style="width:120px" />
           <select id="fCat"></select>
@@ -194,9 +194,9 @@
       </div>
 
       <div class="box">
-        <h2>🎁 페이·멤버십 적립금 등록 (카카오페이·네이버페이·멤버십 등)</h2>
+        <h2>페이·멤버십 적립금 등록</h2>
         <form id="walletForm">
-          <input id="wName" placeholder="이름 (예: 카카오페이 머니, 네이버페이 포인트)" required style="min-width:220px" />
+          <input id="wName" placeholder="이름" required style="min-width:220px" />
           <select id="wKind"><option value="페이">페이</option><option value="멤버십">멤버십</option></select>
           <input id="wOwner" placeholder="소유자" list="owners" required style="width:90px" />
           <input type="text" inputmode="numeric" data-money="1" id="wBal" placeholder="현재 적립금" required style="width:145px" />
@@ -206,7 +206,7 @@
       </div>
 
       <div class="box">
-        <h2>💾 백업 및 연동 파일</h2>
+        <h2>백업 및 연동 파일</h2>
         <button class="btn" id="exportBtn">백업 파일 저장 (.json)</button>
         <label class="btn gray">불러오기 <input type="file" id="importFile" accept=".json" hidden /></label>
       </div>
@@ -218,7 +218,7 @@
     const SHARED_KEY = 'thatgirllife_mate_ledger_v1';
     const API_URL = 'http://127.0.0.1:47821/api/data';
     const CATS = ['식비', '카페·간식', '교통', '쇼핑', '생활용품', '통신', '구독', '의료', '문화·여가', '교육', '경조사', '기타'];
-    const PALETTE = ['#2f5bea', '#ff7a45', '#36cfc9', '#ffc53d', '#9254de', '#73d13d', '#f759ab', '#597ef7', '#ff4d4f', '#13c2c2', '#a0d911', '#8c8c8c'];
+    const PALETTE = ['#1f2937', '#0f766e', '#dc2626', '#b45309', '#0b7285', '#4b5563', '#6d28d9', '#15803d', '#be123c', '#0369a1', '#a16207', '#64748b'];
     if (window.Chart) Chart.defaults.maintainAspectRatio = false;
 
     const $ = s => document.querySelector(s);
@@ -250,22 +250,11 @@
       });
     }
 
-    function seed() {
-      const a1 = uid(), a2 = uid();
+    function emptyDb() {
       return {
-        accounts: [
-          { id: a1, bank: '국민은행', name: '내 월급통장', owner: '나', balance: 1850000, num: '1234' },
-          { id: a2, bank: '신한은행', name: '엄마 통장', owner: '엄마', balance: 4200000, num: '5678' }
-        ],
-        cards: [
-          { id: uid(), name: '내 체크카드', issuer: 'KB국민', type: '체크', accountId: a1, payDay: '' },
-          { id: uid(), name: '엄마 가족카드', issuer: '신한', type: '신용', accountId: a2, payDay: 14 }
-        ],
-        wallets: [
-          { id: uid(), name: '카카오페이 머니·포인트', kind: '페이', owner: '나', balance: 45000 },
-          { id: uid(), name: '네이버페이 포인트', kind: '페이', owner: '나', balance: 28500 },
-          { id: uid(), name: 'CJ ONE / 해피포인트', kind: '멤버십', owner: '나', balance: 12400 }
-        ],
+        accounts: [],
+        cards: [],
+        wallets: [],
         fixedExpenses: [],
         txs: [],
         starred: []
@@ -273,7 +262,7 @@
     }
 
     function normalizeDb(raw) {
-      const d = raw && typeof raw === 'object' ? raw : seed();
+      const d = raw && typeof raw === 'object' ? raw : emptyDb();
       return {
         accounts: Array.isArray(d.accounts) ? d.accounts : [],
         cards: Array.isArray(d.cards) ? d.cards : [],
@@ -284,7 +273,7 @@
       };
     }
 
-    let db = seed();
+    let db = emptyDb();
 
     function syncSharedWidgetCache() {
       try {
@@ -331,17 +320,7 @@
       try {
         const res = await fetch(API_URL, { cache: 'no-store' });
         if (res.ok) {
-          const remote = normalizeDb(await res.json());
-          const hasRemoteData =
-            remote.accounts.length || remote.cards.length || remote.wallets.length ||
-            remote.fixedExpenses.length || remote.txs.length;
-          if (hasRemoteData) {
-            db = remote;
-          } else {
-            const localRaw = localStorage.getItem(KEY);
-            db = localRaw ? normalizeDb(JSON.parse(localRaw)) : seed();
-            await saveToServer();
-          }
+          db = normalizeDb(await res.json());
           $('#syncStatus').textContent = '로컬 저장 + 위젯 서버 연동됨';
           render();
           return;
@@ -350,9 +329,9 @@
 
       try {
         const localRaw = localStorage.getItem(KEY);
-        db = localRaw ? normalizeDb(JSON.parse(localRaw)) : seed();
+        db = localRaw ? normalizeDb(JSON.parse(localRaw)) : emptyDb();
       } catch {
-        db = seed();
+        db = emptyDb();
       }
       $('#syncStatus').textContent = '브라우저 로컬 저장 중';
       render();
@@ -375,7 +354,7 @@
     const wallet = id => db.wallets.find(w => w.id === id);
     const accLabel = a => a ? `${a.bank} ${a.name} (${a.owner})` : '(삭제된 계좌)';
     const badge = o => `<span class="badge ${o === '나' ? 'me' : 'other'}">${esc(o ?? '-')}</span>`;
-    const owners = () => [...new Set([...db.accounts.map(a => a.owner), ...db.wallets.map(w => w.owner)])];
+    const owners = () => [...new Set([...db.accounts.map(a => a.owner), ...db.wallets.map(w => w.owner)].filter(Boolean))];
     const monthTxs = () => db.txs.filter(t => String(t.date || '').startsWith($('#month').value));
     const sumBy = (list, keyFn) => {
       const r = {};
@@ -452,16 +431,16 @@
     function fillSelects() {
       const pay = $('#tPay'), prev = pay.value;
       pay.innerHTML =
-        '<optgroup label="카드">' + db.cards.map(c => `<option value="card:${c.id}">💳 ${esc(c.name)} (${esc(c.type)})</option>`).join('') + '</optgroup>' +
-        '<optgroup label="페이·멤버십 적립금">' + db.wallets.map(w => `<option value="wallet:${w.id}">🎁 ${esc(w.name)} (${esc(w.owner)})</option>`).join('') + '</optgroup>' +
-        '<optgroup label="계좌 직접 (이체·현금·고정지출 등)">' + db.accounts.map(a => `<option value="acc:${a.id}">🏦 ${esc(accLabel(a))}</option>`).join('') + '</optgroup>';
+        '<optgroup label="카드">' + db.cards.map(c => `<option value="card:${c.id}">${esc(c.name)} (${esc(c.type)})</option>`).join('') + '</optgroup>' +
+        '<optgroup label="페이·멤버십 적립금">' + db.wallets.map(w => `<option value="wallet:${w.id}">${esc(w.name)} (${esc(w.owner)})</option>`).join('') + '</optgroup>' +
+        '<optgroup label="계좌 직접">' + db.accounts.map(a => `<option value="acc:${a.id}">${esc(accLabel(a))}</option>`).join('') + '</optgroup>';
       pay.value = prev;
       if (pay.selectedIndex < 0 && pay.options.length > 0) pay.selectedIndex = 0;
 
       const fPay = $('#fPay'), fPrev = fPay.value;
       fPay.innerHTML =
-        '<optgroup label="계좌 고정지출 (자동이체)">' + db.accounts.map(a => `<option value="acc:${a.id}">🏦 ${esc(accLabel(a))}</option>`).join('') + '</optgroup>' +
-        '<optgroup label="카드 고정지출 (정기결제)">' + db.cards.map(c => `<option value="card:${c.id}">💳 ${esc(c.name)} (${esc(c.type)})</option>`).join('') + '</optgroup>';
+        '<optgroup label="계좌 고정지출">' + db.accounts.map(a => `<option value="acc:${a.id}">${esc(accLabel(a))}</option>`).join('') + '</optgroup>' +
+        '<optgroup label="카드 고정지출">' + db.cards.map(c => `<option value="card:${c.id}">${esc(c.name)} (${esc(c.type)})</option>`).join('') + '</optgroup>';
       fPay.value = fPrev;
       if (fPay.selectedIndex < 0 && fPay.options.length > 0) fPay.selectedIndex = 0;
 
@@ -476,11 +455,11 @@
       const [k, id] = ($('#tPay').value || ':').split(':');
       if (k === 'wallet') {
         const w = wallet(id);
-        $('#preview').textContent = w ? `➡️ 차감 적립금: ${w.name} (${w.owner}) · 보유 ${won(w.balance)}` : '';
+        $('#preview').textContent = w ? `차감 적립금: ${w.name} (${w.owner}) · 보유 ${won(w.balance)}` : '';
         return;
       }
       const a = k === 'card' ? acc(card(id)?.accountId) : acc(id);
-      $('#preview').textContent = a ? `➡️ 출금 계좌: ${accLabel(a)} · 현재 잔액 ${won(a.balance)}` : '';
+      $('#preview').textContent = a ? `출금 계좌: ${accLabel(a)} · 현재 잔액 ${won(a.balance)}` : '';
     }
 
     const charts = {};
@@ -526,13 +505,13 @@
           <td class="r warn">${won(sched)}</td>
           <td class="r ${afterBal < 0 ? 'warn' : 'ok'}"><b>${won(afterBal)}</b></td>
         </tr>`;
-      }).join('') || '<tr><td colspan="6" class="empty">등록된 계좌가 없어요</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="empty">등록된 계좌가 없습니다</td></tr>';
 
       $('#walletBody').innerHTML = db.wallets.map(w => `<tr>
         <td>${badge(w.owner)}</td>
         <td><b>${esc(w.name)}</b> <small>${esc(w.kind)}</small></td>
         <td class="r point">${won(w.balance)}</td>
-      </tr>`).join('') || '<tr><td colspan="3" class="empty">등록된 페이·멤버십 적립금이 없어요</td></tr>';
+      </tr>`).join('') || '<tr><td colspan="3" class="empty">등록된 페이·멤버십 적립금이 없습니다</td></tr>';
 
       const byCat = sumBy(list, t => t.category);
       drawChart('chCat', {
@@ -582,7 +561,7 @@
 
       if (k === 'wallet') {
         const w = wallet(id);
-        if (!w) return alert('선택한 적립금을 찾을 수 없어요.');
+        if (!w) return alert('선택한 적립금을 찾을 수 없습니다.');
         w.balance = Number(w.balance || 0) - amt;
         db.txs.push({ id: uid(), date: $('#tDate').value, amount: amt, merchant: $('#tMer').value.trim(), category: $('#tCat').value, memo: $('#tMemo').value.trim(), cardId: null, accountId: null, walletId: w.id });
       } else {
@@ -635,7 +614,7 @@
             <td>${String(t.date || '').slice(5)}</td>
             <td>${esc(t.merchant)}${fixedTag}<small>${esc(t.memo)}</small></td>
             <td>${esc(t.category)}</td>
-            <td>🎁 ${esc(w?.name ?? '(삭제된 적립금)')}</td>
+            <td>${esc(w?.name ?? '(삭제된 적립금)')}</td>
             <td>${badge(w?.owner)}<small>${esc(w?.kind ?? '적립금')}</small></td>
             <td class="r">${won(t.amount)}</td>
             <td><button class="del" data-id="${t.id}">삭제</button></td>
@@ -651,7 +630,7 @@
           <td class="r">${won(t.amount)}</td>
           <td><button class="del" data-id="${t.id}">삭제</button></td>
         </tr>`;
-      }).join('') || '<tr><td colspan="7" class="empty">이번 달 내역이 없어요</td></tr>';
+      }).join('') || '<tr><td colspan="7" class="empty">이번 달 내역이 없습니다</td></tr>';
 
       $('#txTotal').textContent = `${list.length}건 · ${won(list.reduce((s, t) => s + Number(t.amount || 0), 0))}`;
     }
@@ -745,7 +724,7 @@
       $('#cardList').innerHTML = db.cards.map(c => `<li>
         <span><b>${esc(c.name)}</b> <small>${esc(c.issuer)} ${esc(c.type)}${c.payDay ? ' · 매월 ' + esc(c.payDay) + '일 결제' : ''}</small></span>
         <span>
-          출금 ➡️
+          출금
           <select data-relink="${c.id}">
             ${db.accounts.map(a => `<option value="${a.id}" ${a.id === c.accountId ? 'selected' : ''}>${esc(accLabel(a))}</option>`).join('')}
           </select>
@@ -756,8 +735,8 @@
 
       $('#fixedList').innerHTML = db.fixedExpenses.map(f => {
         const payText = f.payKind === 'card'
-          ? `💳 ${esc(card(f.payId)?.name ?? '(삭제된 카드)')}`
-          : `🏦 ${esc(accLabel(acc(f.payId)))}`;
+          ? `${esc(card(f.payId)?.name ?? '(삭제된 카드)')}`
+          : `${esc(accLabel(acc(f.payId)))}`;
         return `<li>
           <span>
             <b>${esc(f.name)}</b> · 매월 <b>${esc(f.day)}일</b> · <b>${won(f.amount)}</b>
@@ -765,7 +744,7 @@
           </span>
           <button class="del" data-fixed="${f.id}">삭제</button>
         </li>`;
-      }).join('') || '<li class="empty">등록된 고정 지출이 없어요</li>';
+      }).join('') || '<li class="empty">등록된 고정 지출이 없습니다</li>';
 
       $('#walletList').innerHTML = db.wallets.map(w => `<li>
         <span>
@@ -807,8 +786,8 @@
 
       const id = e.target.dataset.acc;
       if (!id) return;
-      if (db.cards.some(c => c.accountId === id)) return alert('이 계좌에 연결된 카드가 있어요. 카드의 출금 계좌를 먼저 바꿔 주세요.');
-      if (db.txs.some(t => t.accountId === id)) return alert('이 계좌로 기록된 내역이 있어서 삭제할 수 없어요.');
+      if (db.cards.some(c => c.accountId === id)) return alert('이 계좌에 연결된 카드가 있습니다. 카드의 출금 계좌를 먼저 바꿔 주세요.');
+      if (db.txs.some(t => t.accountId === id)) return alert('이 계좌로 기록된 내역이 있어서 삭제할 수 없습니다.');
       if (confirm('계좌를 삭제할까요?')) {
         db.accounts = db.accounts.filter(a => a.id !== id);
         save();
@@ -845,7 +824,7 @@
       if (starCardId) { toggleStar('card:' + starCardId); return; }
       const id = e.target.dataset.card;
       if (!id) return;
-      if (confirm('카드를 삭제할까요? (기존 내역은 그대로 남아요)')) {
+      if (confirm('카드를 삭제할까요? (기존 내역은 그대로 남습니다)')) {
         db.cards = db.cards.filter(c => c.id !== id);
         save();
         render();
@@ -858,7 +837,7 @@
       c.accountId = e.target.value;
       save();
       render();
-      alert('출금 계좌를 변경했어요. 앞으로 입력하는 내역부터 적용됩니다.');
+      alert('출금 계좌를 변경했습니다. 앞으로 입력하는 내역부터 적용됩니다.');
     };
 
     $('#exportBtn').onclick = () => {
@@ -879,7 +858,7 @@
           render();
         }
       } catch {
-        alert('올바른 JSON 데이터가 아니에요.');
+        alert('올바른 JSON 데이터가 아닙니다.');
       }
       e.target.value = '';
     };
