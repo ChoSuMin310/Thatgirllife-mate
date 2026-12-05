@@ -120,31 +120,40 @@
       transition: width .25s ease;
     }
 
+    /* 트랙 위 누끼/원본 비율 캐릭터 이동 영역 */
     .track-stage {
       position: relative;
-      padding-top: 74px;
+      padding-top: 84px;
       margin-bottom: 6px;
     }
     .walker-avatar {
       position: absolute;
       top: 0;
       left: 0;
-      width: 68px;
-      height: 68px;
-      border-radius: 18px;
-      border: 1px solid var(--line);
-      background: var(--sub);
+      height: 76px;
+      max-width: 140px;
+      min-width: 48px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
-      overflow: hidden;
-      font-size: 38px;
+      overflow: visible;
+      font-size: 44px;
+      line-height: 1;
       transform: translateX(-50%);
       transition: left .25s linear;
       cursor: pointer;
       z-index: 2;
     }
-    .walker-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .walker-avatar img {
+      width: auto;
+      height: 76px;
+      max-width: 140px;
+      object-fit: contain;
+      display: block;
+    }
     .walker-avatar.anim { animation: hop 1.1s ease-in-out infinite; }
     @keyframes hop {
       0%, 100% { margin-top: 0; }
@@ -321,8 +330,8 @@
       font-weight: 700;
     }
     .char-item.active { border: 2px solid var(--accent); }
-    .char-thumb { height: 52px; display: flex; align-items: center; justify-content: center; font-size: 28px; overflow: hidden; margin-bottom: 4px; }
-    .char-thumb img { max-height: 100%; max-width: 100%; border-radius: 8px; }
+    .char-thumb { height: 56px; display: flex; align-items: center; justify-content: center; font-size: 28px; overflow: visible; margin-bottom: 4px; }
+    .char-thumb img { max-height: 56px; max-width: 100%; width: auto; height: auto; object-fit: contain; border-radius: 0; }
 
     .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 480px) { .field-grid { grid-template-columns: 1fr; } }
@@ -996,7 +1005,7 @@
       document.getElementById("progressPct").textContent = `${pct}%`;
 
       const walkerEl = document.getElementById("heroWalker");
-      const clampedLeftPct = Math.min(92, Math.max(8, ratio * 100));
+      const clampedLeftPct = Math.min(88, Math.max(12, ratio * 100));
       walkerEl.style.left = `${clampedLeftPct}%`;
 
       const fin = getLedgerData();
