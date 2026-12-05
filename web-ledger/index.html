@@ -474,7 +474,7 @@
     function renderDash() {
       const list = monthTxs();
       const monthSpend = list.reduce((s, t) => s + Number(t.amount || 0), 0);
-      const totalAccBalance = db.accounts.reduce((s, a) => s + Number(a.balance || 0), 0);
+      const totalAccBalance = db.accounts.filter(a => !a.excludeFromTotal).reduce((s, a) => s + Number(a.balance || 0), 0);
       const totalWalletBalance = db.wallets.reduce((s, w) => s + Number(w.balance || 0), 0);
       const scheduledByAcc = getScheduledWithdrawals();
       const totalScheduled = Object.values(scheduledByAcc).reduce((s, v) => s + v, 0);
@@ -715,6 +715,7 @@
           · 현재 잔액: <b>${won(a.balance)}</b>
         </span>
         <span>
+          <button class="btn gray" data-excl-acc="${a.id}" style="padding:4px 8px;font-size:12px">${a.excludeFromTotal ? '저축 제외됨' : '총잔고 포함'}</button>
           <button class="btn gray" data-star-acc="${a.id}" style="padding:4px 8px;font-size:12px">${isStarred('acc:' + a.id) ? '★' : '☆'}</button>
           <button class="btn gray" data-editbal="${a.id}" style="padding:4px 10px;font-size:12px">잔액 수정</button>
           <button class="del" data-acc="${a.id}">삭제</button>
@@ -770,6 +771,12 @@
     };
 
     $('#accList').onclick = e => {
+      const exclAccId = e.target.dataset.exclAcc;
+      if (exclAccId) {
+        const target = acc(exclAccId);
+        if (target) { target.excludeFromTotal = !target.excludeFromTotal; save(); render(); }
+        return;
+      }
       const starAccId = e.target.dataset.starAcc;
       if (starAccId) { toggleStar('acc:' + starAccId); return; }
       const editId = e.target.dataset.editbal;
