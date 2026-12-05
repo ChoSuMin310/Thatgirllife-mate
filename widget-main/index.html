@@ -286,20 +286,17 @@
     .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .account-picker-wrap {
       display: flex;
+      flex-direction: row;
       align-items: center;
       gap: 8px;
-      flex: 1 1 240px;
-      flex-wrap: wrap;
+      flex: 1 1 260px;
+      min-width: 0;
     }
     .account-detail-pill {
       font-size: 12px;
       font-weight: 700;
       color: var(--muted);
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 6px 10px;
-      line-height: 1.3;
+      white-space: nowrap;
     }
     .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
     .toggle-pill {
@@ -877,8 +874,7 @@
       const raw = String(num || "").trim();
       if (!raw) return "";
       const parts = raw.split(/[-_\s/]+/).filter(Boolean);
-      const lastSeg = parts.length > 1 ? parts[parts.length - 1] : raw;
-      return lastSeg;
+      return parts.length > 1 ? parts[parts.length - 1] : raw;
     }
 
     function syncAccountDetailView() {
@@ -896,7 +892,7 @@
       const prevVal = sel.value;
       const options = [];
 
-      // 1. 통장: [통장] 별칭 or 계좌명 or 계좌번호 뒷부분
+      // 통장: 구분 · 은행 · 별칭(없으면 계좌명, 그것도 없으면 계좌번호 뒷자리)
       accounts.forEach((a, i) => {
         const id = String(a.id || `acc_${i}`);
         const alias = String(a.alias || "").trim();
@@ -907,44 +903,31 @@
         const n = String(a.name || "").trim();
         const inferredTitle = acctName || (n && !/^[0-9-]{6,}$/.test(n) && n !== alias ? n : "");
 
-        const mainTitle = alias || inferredTitle || tailNum || bank || `계좌 ${i + 1}`;
-        const label = `[통장] ${mainTitle}`;
-
-        const detailParts = [
-          "구분: 통장",
-          bank ? `은행: ${bank}` : "",
-          inferredTitle ? `계좌명: ${inferredTitle}` : "",
-          alias ? `별칭: ${alias}` : "",
-          tailNum ? `뒷자리: ${tailNum}` : ""
-        ].filter(Boolean);
-
-        options.push({ value: id, label, detail: detailParts.join(" · ") });
+        const nickOrTail = alias || inferredTitle || tailNum || `계좌 ${i + 1}`;
+        const parts = ["통장", bank, nickOrTail].filter(Boolean);
+        const label = parts.join(" · ");
+        const detail = ["통장", bank, alias || inferredTitle || "", tailNum && !alias ? tailNum : ""].filter(Boolean).join(" · ");
+        options.push({ value: id, label, detail });
       });
 
-      // 2. 카드: [카드] 카드명 (별칭)
+      // 카드: 구분 · 카드사 · 카드명 (별칭)
       cards.forEach((c, i) => {
         const id = String(c.id || `card_${i}`);
         const alias = String(c.alias || c.nickname || "").trim();
         const cname = String(c.name || c.cardName || "").trim();
         const issuer = String(c.issuer || c.company || c.cardCompany || "").trim();
-        const baseCardName = cname || issuer || `카드 ${i + 1}`;
-        const label = alias ? `[카드] ${baseCardName} (${alias})` : `[카드] ${baseCardName}`;
-
-        const detailParts = [
-          "구분: 카드",
-          issuer ? `카드사: ${issuer}` : "",
-          `카드명: ${baseCardName}`,
-          alias ? `별칭: ${alias}` : ""
-        ].filter(Boolean);
-
-        options.push({ value: id, label, detail: detailParts.join(" · ") });
+        const baseCardName = cname || `카드 ${i + 1}`;
+        const cardWithAlias = alias ? `${baseCardName} (${alias})` : baseCardName;
+        const parts = ["카드", issuer, cardWithAlias].filter(Boolean);
+        const label = parts.join(" · ");
+        options.push({ value: id, label, detail: label });
       });
 
-      // 3. 기타: [기타] 카드값
+      // 기타: 구분 · 카드값
       options.push({
         value: "card_bill",
-        label: "[기타] 카드값",
-        detail: "구분: 기타 · 항목: 카드값 결제예정"
+        label: "기타 · 카드값",
+        detail: "기타 · 카드값"
       });
 
       sel.innerHTML = options
