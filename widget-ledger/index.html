@@ -6,9 +6,23 @@
   <title>가계부 위젯</title>
   <style>
     body { margin:0; padding:14px; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; background:#111318; color:#f3f4f6; }
-    .box { max-width:410px; margin:0 auto; background:#1b1f27; border:1px solid #2c3240; border-radius:16px; padding:16px; }
-    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .box { max-width:410px; margin:0 auto; background:#1b1f27; border:1px solid #2c3240; border-radius:16px; padding:16px; position:relative; }
+    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; }
+    .title-wrap { display:flex; align-items:center; gap:6px; }
     .title { font-weight:700; font-size:15px; }
+    .info-btn {
+      width:20px; height:20px; border-radius:999px; border:1px solid #4b5563;
+      background:#13161c; color:#e5e7eb; font-size:12px; font-weight:700;
+      display:inline-flex; align-items:center; justify-content:center;
+      cursor:pointer; padding:0; line-height:1;
+    }
+    .info-btn:hover { border-color:#93c5fd; color:#93c5fd; }
+    .guide-box {
+      display:none; background:#12151b; border:1px solid #2e3544;
+      border-radius:12px; padding:10px 12px; margin-bottom:10px;
+      font-size:12px; color:#d1d5db; line-height:1.55;
+    }
+    .guide-box.open { display:block; }
     .link { font-size:12px; color:#93c5fd; text-decoration:none; }
     .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
     .tile { background:#13161c; border:1px solid #282e3b; border-radius:12px; padding:10px; }
@@ -18,16 +32,27 @@
     .row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
     .row3 { display:grid; grid-template-columns:1.1fr 1.4fr auto; gap:6px; align-items:center; }
     input, select { width:100%; box-sizing:border-box; padding:8px 10px; border-radius:10px; border:1px solid #2e3544; background:#12151b; color:#fff; font-size:13px; }
-    button { padding:8px 12px; border-radius:10px; border:none; background:#3b82f6; color:#fff; font-weight:700; cursor:pointer; font-size:13px; white-space:nowrap; }
+    button.submit-btn { padding:8px 12px; border-radius:10px; border:none; background:#3b82f6; color:#fff; font-weight:700; cursor:pointer; font-size:13px; white-space:nowrap; }
     .hint { font-size:11px; color:#9ca3af; line-height:1.45; min-height:16px; }
   </style>
 </head>
 <body>
   <div class="box">
     <div class="top">
-      <span class="title">가계부 위젯</span>
+      <div class="title-wrap">
+        <span class="title">가계부 위젯</span>
+        <button type="button" class="info-btn" id="infoBtn" title="사용 설명서" aria-label="사용 설명서">i</button>
+      </div>
       <a class="link" href="../web-ledger/index.html">기본 웹사이트 ↗</a>
     </div>
+
+    <div id="guideBox" class="guide-box">
+      <div><strong>가계부 위젯 사용법</strong></div>
+      <div>• <strong>금액:</strong> 숫자만 적으면 지출(3자리 쉼표 자동), 앞에 <code>+</code>를 붙이면 수입으로 저장됩니다.</div>
+      <div>• <strong>결제수단:</strong> 통장(은행 축약 + 별칭), 카드, 기타 중 선택합니다.</div>
+      <div>• <strong>메모:</strong> 첫 단어는 사용처, 뒤 내용은 구매내역으로 나눠 카테고리를 자동 분류합니다.</div>
+    </div>
+
     <div class="grid">
       <div class="tile"><div class="lbl">현재 총 잔고</div><div id="wBal" class="num">₩0</div></div>
       <div class="tile"><div class="lbl">이번 달 지출 / 고정</div><div id="wExp" class="num" style="color:#f87171;">₩0</div></div>
@@ -40,12 +65,12 @@
     <form id="qForm">
       <div class="row2">
         <select id="qMethod" aria-label="결제수단"></select>
-        <input id="qAmt" type="text" inputmode="numeric" placeholder="금액 (예: 12000 또는 +12000)" required />
+        <input id="qAmt" type="text" inputmode="numeric" placeholder="금액" required />
       </div>
       <div class="row3">
-        <input id="qMemo" type="text" placeholder="메모 (예: 씨유 삼각김밥, 하늘보리, 껌)" />
-        <span id="qParsePreview" class="hint">기본 지출 · +붙이면 수입</span>
-        <button type="submit">기록</button>
+        <input id="qMemo" type="text" placeholder="메모" />
+        <span id="qParsePreview" class="hint"></span>
+        <button type="submit" class="submit-btn">기록</button>
       </div>
     </form>
   </div>
@@ -55,6 +80,36 @@
     const SHARED_KEY = "thatgirllife_mate_ledger_v1";
     const krw = (n) => `${Number(n)<0?"-":""}₩${Math.abs(Math.round(Number(n)||0)).toLocaleString("ko-KR")}`;
     const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
+
+    function shortBankName(bank) {
+      const b = String(bank || "").trim();
+      const map = {
+        "국민은행": "국민", "KB국민은행": "국민",
+        "우리은행": "우리",
+        "카카오뱅크": "카뱅",
+        "토스뱅크": "토스",
+        "신한은행": "신한",
+        "농협은행": "농협", "NH농협은행": "농협",
+        "하나은행": "하나",
+        "기업은행": "기업", "IBK기업은행": "기업",
+        "새마을금고": "새마을",
+        "수협은행": "수협",
+        "우체국": "우체국"
+      };
+      if (map[b]) return map[b];
+      return b.replace(/(은행|뱅크)$/g, "") || "통장";
+    }
+
+    function shortAccountLabel(a) {
+      if (!a) return "통장";
+      const bankShort = shortBankName(a.bank);
+      const alias = String(a.name || "").trim();
+      return alias ? `${bankShort} · ${alias}` : bankShort;
+    }
+
+    document.getElementById("infoBtn").addEventListener("click", () => {
+      document.getElementById("guideBox").classList.toggle("open");
+    });
 
     function formatSignedComma(raw) {
       const s = String(raw ?? "").trim();
@@ -83,7 +138,7 @@
 
       const rules = [
         { cat: "카페·간식", keys: ["커피", "카페", "아메리카노", "라떼", "빵", "디저트", "케이크", "아이스크림", "껌", "초콜릿", "과자", "스타벅스", "메가커피", "컴포즈"] },
-        { cat: "식비", keys: ["삼각김밥", "도시락", "김밥", "밥", "라면", "국밥", "치킨", "피자", "버거", "식사", "점심", "저녁", "아침", "음료", "물", "하늘보리", "씨유", "cu", "gs25", "세븐일레븐", "이마트24", "편의점", "마트"] },
+        { cat: "식비", keys: ["삼각김밥", "도시락", "김밥", "밥", "라면", "국밥", "치킨", "피자", "버거", "식사", "점심", "저녁", "아침", "음료", "물", "하늘보리", "씨유", "cu", "gs25", "지에스", "세븐일레븐", "이마트24", "편의점", "마트"] },
         { cat: "교통", keys: ["버스", "지하철", "택시", "기차", "주유", "하이패스", "주차", "카카오t", "따릉이"] },
         { cat: "쇼핑", keys: ["옷", "상의", "하의", "바지", "셔츠", "신발", "가방", "모자", "무신사", "올리브영", "쿠팡", "쇼핑"] },
         { cat: "생활용품", keys: ["휴지", "세제", "샴푸", "치약", "수건", "다이소", "생활용품"] },
@@ -139,7 +194,7 @@
       const fixSum = v3.fixedExpenses.reduce((s, f) => s + (Number(f.amount) || 0), 0);
       localStorage.setItem(SHARED_KEY, JSON.stringify({
         ...sh,
-        accounts: v3.accounts.map(a => ({ id: a.id, bank: a.bank, name: a.name, owner: a.owner, balance: Number(a.balance) || 0 })),
+        accounts: v3.accounts.map(a => ({ id: a.id, bank: a.bank, name: a.name, owner: a.owner || "나", balance: Number(a.balance) || 0 })),
         fixedExpenses: v3.fixedExpenses.map(f => ({ id: f.id, title: f.name || f.title || "", day: Number(f.day) || 1, amount: Number(f.amount) || 0 })),
         txs: v3.txs.map(t => ({
           id: t.id,
@@ -148,7 +203,8 @@
           amount: Number(t.amount) || 0,
           accountId: t.accountId || "",
           category: t.category || "",
-          memo: t.merchant ? (t.memo ? `${t.merchant} · ${t.memo}` : t.merchant) : (t.memo || "")
+          merchant: t.merchant || "",
+          memo: t.memo || ""
         })),
         fixedTotal: fixSum
       }));
@@ -158,9 +214,9 @@
       const sel = document.getElementById("qMethod");
       const prev = sel.value;
       const opts = [
-        '<option value="etc:">기타 (기본)</option>',
-        ...v3.accounts.map(a => `<option value="acc:${a.id}">통장 · ${a.bank} ${a.name}</option>`),
-        ...v3.cards.map(c => `<option value="card:${c.id}">카드 · ${c.name}</option>`)
+        '<option value="etc:">기타</option>',
+        ...v3.accounts.map(a => `<option value="acc:${a.id}">${shortAccountLabel(a)}</option>`),
+        ...v3.cards.map(c => `<option value="card:${c.id}">${c.name}</option>`)
       ];
       sel.innerHTML = opts.join("");
       if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
@@ -171,7 +227,7 @@
       const info = classifyMemo(document.getElementById("qMemo").value);
       const kindLabel = parsed.type === "income" ? "수입" : "지출";
       const amtLabel = krw(parsed.amount);
-      const detail = info.items ? `${info.merchant} / ${info.items}` : info.merchant;
+      const detail = info.items ? `${info.merchant} · ${info.items}` : info.merchant;
       document.getElementById("qParsePreview").textContent = `${kindLabel} ${amtLabel} · ${detail} · ${info.category}`;
     }
 
@@ -239,7 +295,7 @@
         type,
         date: today(),
         amount,
-        merchant: type === "income" && !info.items ? `${info.merchant} (수입)` : info.merchant,
+        merchant: info.merchant,
         category: type === "income" ? "수입" : info.category,
         memo: memoStored,
         cardId,
