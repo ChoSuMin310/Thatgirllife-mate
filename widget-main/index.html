@@ -436,11 +436,10 @@
             <input type="text" id="goalAmountInput" inputmode="numeric" placeholder="금액" style="width:130px;text-align:right;" />
             <button type="button" class="btn primary" id="goalAddBtn">추가</button>
           </div>
-          <div class="sub-box" style="margin-top:10px;" id="goalTodayRateText">오늘 번 ₩0 = 목표의 0.0%</div>
-          <div id="goalItemsList" style="margin-top:6px;"></div>
+          <div id="goalItemsList" style="margin-top:8px;"></div>
         </div>
 
-        <!-- 가계부 탭 (기존 가계부 위젯 기능 통합) -->
+        <!-- 가계부 탭 -->
         <div id="itab-ledger" hidden>
           <div class="metrics-grid" style="margin-bottom:10px;">
             <div class="m-item"><div class="k">현재 잔고</div><div class="v" id="lCurBal">₩0</div></div>
@@ -452,7 +451,7 @@
           <div class="sub-box" style="margin-bottom:10px;">
             <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:8px;">빠른 가계부 기록</div>
             <div class="row-flex" style="margin-bottom:8px;">
-              <select id="qTxAccount" style="flex:1;min-width:140px;"></select>
+              <select id="qTxAccount" style="flex:1;min-width:160px;"></select>
               <select id="qTxType">
                 <option value="expense">지출</option>
                 <option value="income">수입</option>
@@ -649,7 +648,7 @@
         calendar: {},
         memo: "",
         todos: [],
-        goals: [] // [{ id, name, amount }]
+        goals: []
       };
     }
 
@@ -767,20 +766,76 @@
       const salaryEst = getNetMonthlySalary();
       const nextBal = bankBal - cardScheduled - fixedRem + salaryEst;
 
-      return { accounts, txs, bankBal, monthSpend, nonCardFixed, fixedRem, salaryEst, nextBal };
+      return { accounts, cards, txs, bankBal, monthSpend, nonCardFixed, fixedRem, salaryEst, nextBal };
+    }
+
+    function last4Acct(num) {
+      const digits = String(num || "").replace(/[^0-9]/g, "");
+      return digits.length >= 4 ? `····${digits.slice(-4)}` : "";
     }
 
     function renderAccountSelect() {
-      const { accounts } = getLedgerData();
+      const { accounts, cards } = getLedgerData();
       const sel = document.getElementById("qTxAccount");
-      if (!accounts.length) {
-        sel.innerHTML = `<option value="">기본 통장</option>`;
-        return;
+      const prevVal = sel.value;
+      const options = [];
+
+      accounts.forEach((a, i) => {
+        const id = String(a.id || `acc_${i}`);
+        const alias = String(a.alias || "").trim();
+        const acctName = String(a.accountName || "").trim();
+        const bank = String(a.bank || "").trim();
+        const digits = String(a.accountNumber || "").replace(/[^0-9]/g, "");
+        const n = String(a.name || "").trim();
+        const inferredTitle = acctName || (n && !/^[0-9-]{6,}$/.test(n) && n !== alias ? n : "");
+        const baseName = alias || inferredTitle || bank || `통장 ${i + 1}`;
+        const shortLabel = `${baseName} · 통장`;
+        const detailParts = ["통장", bank, inferredTitle, alias && alias !== inferredTitle ? alias : "", last4Acct(digits)].filter(Boolean);
+        options.push({
+          value: id,
+          shortLabel,
+          menuLabel: detailParts.join(" · ")
+        });
+      });
+
+      cards.forEach((c, i) => {
+        const id = String(c.id || `card_${i}`);
+        const alias = String(c.alias || c.nickname || "").trim();
+        const cname = String(c.name || c.cardName || "").trim();
+        const issuer = String(c.issuer || c.company || c.cardCompany || "").trim();
+        const shortLabel = `${alias || cname || issuer || "카드"} · 카드`;
+        const detailParts = ["카드", issuer, cname, alias && alias !== cname ? alias : ""].filter(Boolean);
+        options.push({
+          value: id,
+          shortLabel,
+          menuLabel: detailParts.join(" · ")
+        });
+      });
+
+      options.push({
+        value: "card_bill",
+        shortLabel: "카드값",
+        menuLabel: "카드값 · 결제예정"
+      });
+
+      sel.innerHTML = options.map(o => `<option value="${o.value}" data-short="${o.shortLabel}">${o.menuLabel}</option>`).join("");
+
+      if (prevVal && options.some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+      } else if (options.length) {
+        sel.value = options[0].value;
       }
-      sel.innerHTML = accounts.map((a, i) => {
-        const label = a.name || [a.bank, a.alias, a.accountNumber].filter(Boolean).join(" · ") || `계좌 ${i + 1}`;
-        return `<option value="${a.id || i}">${label}</option>`;
-      }).join("");
+      syncSelectedAccountShortLabel();
+    }
+
+    function syncSelectedAccountShortLabel() {
+      const sel = document.getElementById("qTxAccount");
+      const chosen = sel.options[sel.selectedIndex];
+      if (!chosen) return;
+      const shortTxt = chosen.dataset.short || chosen.textContent;
+      if (chosen.textContent !== shortTxt) {
+        chosen.textContent = shortTxt;
+      }
     }
 
     function countWorkdaysRemaining(targetAmount, dailyEst) {
@@ -816,10 +871,8 @@
         badgeEl.style.display = "block";
         document.getElementById("heroGoalTitle").textContent = firstGoal.name;
         document.getElementById("heroGoalSub").textContent = `${rate}% · ${est.days}일 남음 (${est.etaDate})`;
-        document.getElementById("goalTodayRateText").textContent = `오늘 번 ${krw(todayEarned)} = ${firstGoal.name}의 ${rate}%`;
       } else {
         badgeEl.style.display = "none";
-        document.getElementById("goalTodayRateText").textContent = `오늘 번 ${krw(todayEarned)} = 목표의 0.0%`;
       }
 
       const listEl = document.getElementById("goalItemsList");
@@ -1114,7 +1167,7 @@
       saveState();
     });
 
-    // 할 일 (한글 IME 조합 중복 추가 방지)
+    // 할 일
     let lastTodoAddAt = 0;
     function addTodo() {
       const nowMs = Date.now();
@@ -1131,10 +1184,7 @@
     document.getElementById("todoAddBtn").addEventListener("click", addTodo);
     document.getElementById("todoInput").addEventListener("keydown", (e) => {
       if (e.isComposing) return;
-      if (e.key === "Enter") {
-        e.preventDefault();
-        addTodo();
-      }
+      if (e.key === "Enter") { e.preventDefault(); addTodo(); }
     });
     document.getElementById("todoList").addEventListener("click", (e) => {
       if (e.target.matches('input[type="checkbox"]')) {
@@ -1147,7 +1197,7 @@
       }
     });
 
-    // 목표 (금액 3자리 쉼표 자동 포맷 + 추가/삭제)
+    // 목표
     const goalAmtInput = document.getElementById("goalAmountInput");
     goalAmtInput.addEventListener("input", () => formatCommaInput(goalAmtInput));
 
@@ -1179,6 +1229,9 @@
     });
 
     // 가계부 빠른 기록
+    document.getElementById("qTxAccount").addEventListener("change", () => {
+      renderAccountSelect();
+    });
     const qTxAmt = document.getElementById("qTxAmount");
     qTxAmt.addEventListener("input", () => formatCommaInput(qTxAmt));
     document.getElementById("qTxSaveBtn").addEventListener("click", () => {
@@ -1194,7 +1247,7 @@
       if (!Array.isArray(v3.accounts)) v3.accounts = [];
       if (!Array.isArray(v3.txs)) v3.txs = [];
 
-      const accIdx = v3.accounts.findIndex((a, i) => String(a.id || i) === String(accVal));
+      const accIdx = v3.accounts.findIndex((a, i) => String(a.id || `acc_${i}`) === String(accVal));
       if (accIdx >= 0) {
         const curB = Number(v3.accounts[accIdx].balance) || 0;
         v3.accounts[accIdx].balance = type === "income" ? curB + amt : curB - amt;
