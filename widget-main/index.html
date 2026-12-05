@@ -466,8 +466,8 @@
         </div>
 
         <div class="time-line">
-          <span id="startTimeText">출근 11:00</span>
-          <span id="endTimeText">20:00 퇴근</span>
+          <span id="startTimeText">출근 09:00</span>
+          <span id="endTimeText">18:00 퇴근</span>
         </div>
 
         <div class="metrics-grid">
@@ -494,7 +494,7 @@
           <div class="cal-head">
             <div>
               <button type="button" class="nav-btn" id="prevMonthBtn">‹</button>
-              <span id="calMonthTitle">2026. 12</span>
+              <span id="calMonthTitle"></span>
               <button type="button" class="nav-btn" id="nextMonthBtn">›</button>
             </div>
             <span style="font-size:12px;color:var(--muted);" id="leaveRemainText">남은 연차 0일</span>
@@ -502,7 +502,7 @@
           <div class="cal-grid" id="calGrid"></div>
           <div class="sub-box" style="margin-top:10px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-              <b id="calSelectedTitle" style="font-size:13px;">12월 5일 (토)</b>
+              <b id="calSelectedTitle" style="font-size:13px;"></b>
               <div class="chips" id="leaveChips">
                 <button type="button" class="chip-btn" data-ltype="연차">연차</button>
                 <button type="button" class="chip-btn" data-ltype="오전 반차">오전 반차</button>
@@ -566,7 +566,7 @@
               <input type="text" id="qTxAmount" inputmode="numeric" placeholder="금액" style="width:110px;text-align:right;" />
             </div>
             <div class="row-flex">
-              <input type="text" id="qTxMemo" placeholder="메모 (예: 점심, 커피)" style="flex:1;min-width:140px;" />
+              <input type="text" id="qTxMemo" placeholder="메모" style="flex:1;min-width:140px;" />
               <button type="button" class="btn primary" id="qTxSaveBtn">기록</button>
             </div>
             <div style="font-size:12px;color:var(--muted);margin-top:6px;" id="qTxStatus"></div>
@@ -607,7 +607,7 @@
         </div>
 
         <div class="sub-box" style="margin-top:10px;font-size:14px;font-weight:700;" id="decorPreviewBanner">
-          퇴근까지 3시간 00분 · ₩89,286
+          퇴근까지 0시간 00분 · ₩0
         </div>
 
         <div class="sec-lbl">테마</div>
@@ -663,10 +663,10 @@
       <!-- [A] 월급제 설정 영역 -->
       <div id="monthlyModeBox">
         <div class="field-grid">
-          <div class="field"><label>월급 (원)</label><input type="text" id="setSalary" value="2,299,000" /></div>
+          <div class="field"><label>월급 (원)</label><input type="text" id="setSalary" value="0" /></div>
           <div class="field"><label>월급일 (매월)</label><input type="number" id="setPayday" min="1" max="31" value="5" /></div>
-          <div class="field"><label>출근</label><input type="time" id="setStart" value="11:00" /></div>
-          <div class="field"><label>퇴근</label><input type="time" id="setEnd" value="20:00" /></div>
+          <div class="field"><label>출근</label><input type="time" id="setStart" value="09:00" /></div>
+          <div class="field"><label>퇴근</label><input type="time" id="setEnd" value="18:00" /></div>
           <div class="field"><label>점심 시작</label><input type="time" id="setLunchStart" value="12:00" /></div>
           <div class="field"><label>점심 끝</label><input type="time" id="setLunchEnd" value="13:00" /></div>
           <div class="field"><label>올해 연차 (일)</label><input type="number" id="setAnnualLeave" min="0" max="60" value="0" /></div>
@@ -685,11 +685,11 @@
             <div class="field-grid">
               <div class="field">
                 <label>30일 차감 금액 (원)</label>
-                <input type="text" id="setDay30Deduction" inputmode="numeric" placeholder="예: 71,896" />
+                <input type="text" id="setDay30Deduction" inputmode="numeric" placeholder="금액 입력" />
               </div>
               <div class="field">
                 <label>31일 차감 금액 (원)</label>
-                <input type="text" id="setDay31Deduction" inputmode="numeric" placeholder="예: 69,577" />
+                <input type="text" id="setDay31Deduction" inputmode="numeric" placeholder="금액 입력" />
               </div>
             </div>
           </div>
@@ -702,20 +702,20 @@
       <!-- [B] 알바·일용직·복수 근무지 누적 설정 영역 (표 A · 표 B · 표 C) -->
       <div id="gigModeBox" style="display:none;">
         <div class="sec-head">
-          <span class="sec-lbl">표 A. 근무지 / 알바 업체 관리 (실수령 단가 자동 계산)</span>
+          <span class="sec-lbl">표 A. 근무지 / 알바 업체 관리 (직접 추가 시 반영)</span>
         </div>
         <div class="sub-box" style="margin-bottom:8px;">
           <div class="row-flex" style="margin-bottom:8px;">
-            <input type="text" id="wpNameInput" placeholder="업장명 (예: OO카페, 물류)" style="flex:1;min-width:130px;" />
+            <input type="text" id="wpNameInput" placeholder="근무지/알바명 입력" style="flex:1;min-width:130px;" />
             <select id="wpPayTypeInput">
               <option value="hourly">시급제</option>
               <option value="daily">일당제</option>
             </select>
-            <input type="text" id="wpRateInput" inputmode="numeric" placeholder="시급/일당 (원)" style="width:110px;text-align:right;" />
+            <input type="text" id="wpRateInput" inputmode="numeric" placeholder="금액 입력" style="width:110px;text-align:right;" />
             <input type="time" id="wpStartInput" value="09:00" />
             <span>~</span>
-            <input type="time" id="wpEndInput" value="14:00" />
-            <input type="number" id="wpBreakInput" min="0" max="360" value="30" title="휴게(분)" style="width:62px;text-align:right;" />
+            <input type="time" id="wpEndInput" value="18:00" />
+            <input type="number" id="wpBreakInput" min="0" max="360" value="60" title="휴게(분)" style="width:62px;text-align:right;" />
             <select id="wpTaxInput">
               <option value="inherit">기본공제</option>
               <option value="tax33">3.3%</option>
@@ -744,7 +744,7 @@
         </div>
 
         <div class="sec-head">
-          <span class="sec-lbl">표 B. 요일별 기본 스케줄 (월~일 고정/변동 업장 설정)</span>
+          <span class="sec-lbl">표 B. 요일별 기본 스케줄</span>
         </div>
         <div class="table-wrap" style="margin-bottom:10px;">
           <table class="work-tbl" id="weeklyTable">
@@ -777,7 +777,7 @@
             <input type="time" id="gAddStart" value="09:00" />
             <span>~</span>
             <input type="time" id="gAddEnd" value="18:00" />
-            <input type="text" id="gAddRate" inputmode="numeric" placeholder="단가 지정(선택)" style="width:110px;text-align:right;" />
+            <input type="text" id="gAddRate" inputmode="numeric" placeholder="단가 입력" style="width:110px;text-align:right;" />
             <button type="button" class="btn sm primary" id="gAddConfirmBtn">저장</button>
           </div>
         </div>
@@ -900,20 +900,18 @@
 
     function defaultWeeklySchedule() {
       return {
-        1: { workplaceId: "wp_fixed_mws", startTime: "09:00", endTime: "15:00", breakMin: 30, holidayBonus: false },
-        2: { workplaceId: "wp_fixed_mws", startTime: "09:00", endTime: "15:00", breakMin: 30, holidayBonus: false },
-        3: { workplaceId: "wp_fixed_mws", startTime: "09:00", endTime: "15:00", breakMin: 30, holidayBonus: false },
-        4: { workplaceId: "wp_gig_flex", startTime: "10:00", endTime: "17:00", breakMin: 60, holidayBonus: false },
-        5: { workplaceId: "wp_gig_flex", startTime: "10:00", endTime: "17:00", breakMin: 60, holidayBonus: false },
-        6: { workplaceId: "wp_gig_flex", startTime: "11:00", endTime: "18:00", breakMin: 60, holidayBonus: true },
-        0: { workplaceId: "", startTime: "09:00", endTime: "18:00", breakMin: 60, holidayBonus: true }
+        1: { workplaceId: "", startTime: "09:00", endTime: "18:00", breakMin: 60, holidayBonus: false },
+        2: { workplaceId: "", startTime: "09:00", endTime: "18:00", breakMin: 60, holidayBonus: false },
+        3: { workplaceId: "", startTime: "09:00", endTime: "18:00", breakMin: 60, holidayBonus: false },
+        4: { workplaceId: "", startTime: "09:00", endTime: "18:00", breakMin: 60, holidayBonus: false },
+        5: { workplaceId: "", startTime: "09:00", endTime: "18:00", breakMin: 60, holidayBonus: false },
+        6: { workplaceId: "", startTime: "09:00", endTime: "18:00", breakMin: 60, holidayBonus: false },
+        0: { workplaceId: "", startTime: "09:00", endTime: "18:00", breakMin: 60, holidayBonus: false }
       };
     }
 
     function defaultState() {
       const t = todayISO();
-      const nextMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1);
-      const defaultMonth = `${nextMonth.getFullYear()}-${pad2(nextMonth.getMonth() + 1)}`;
       return {
         view: "home",
         decorOpen: false,
@@ -928,10 +926,10 @@
         animateChar: false,
         settings: {
           workMode: "monthly",
-          salary: 2299000,
+          salary: 0,
           payday: 5,
-          startTime: "11:00",
-          endTime: "20:00",
+          startTime: "09:00",
+          endTime: "18:00",
           lunchStart: "12:00",
           lunchEnd: "13:00",
           endDate: "",
@@ -939,21 +937,18 @@
           annualLeave: 0,
           alarmMin: 10,
           otMult: "off",
-          weeklyAllowance: true,
-          holidayPayEnabled: true,
-          holidayOvertimePay: true,
+          weeklyAllowance: false,
+          holidayPayEnabled: false,
+          holidayOvertimePay: false,
           day3031Enabled: false,
           day30Deduction: 0,
           day31Deduction: 0,
           payMode: "ins4",
-          autoLaunch: true,
-          workplaces: [
-            { id: "wp_fixed_mws", name: "월화수 고정 업장", payType: "hourly", rate: 12000, startTime: "09:00", endTime: "15:00", breakMin: 30, taxMode: "tax33" },
-            { id: "wp_gig_flex", name: "단기/일용직 업장", payType: "hourly", rate: 13500, startTime: "10:00", endTime: "17:00", breakMin: 60, taxMode: "daily_worker" }
-          ],
+          autoLaunch: false,
+          workplaces: [],
           weeklySchedule: defaultWeeklySchedule(),
           dailyShifts: {},
-          gigTargetMonth: defaultMonth
+          gigTargetMonth: t.slice(0, 7)
         },
         calMonth: t.slice(0, 7),
         selectedDate: t,
@@ -969,15 +964,11 @@
       try {
         const raw = JSON.parse(localStorage.getItem(MAIN_KEY) || "null");
         if (raw && typeof raw === "object") {
-          let migratedGoals = Array.isArray(raw.goals) ? raw.goals : [];
-          if (!migratedGoals.length && raw.goal && raw.goal.name && Number(raw.goal.amount) > 0) {
-            migratedGoals = [{ id: "g1", name: raw.goal.name, amount: Number(raw.goal.amount) }];
-          }
           const defS = defaultState().settings;
           const mergedSettings = {
             ...defS,
             ...(raw.settings || {}),
-            workplaces: Array.isArray(raw.settings?.workplaces) && raw.settings.workplaces.length ? raw.settings.workplaces : defS.workplaces,
+            workplaces: Array.isArray(raw.settings?.workplaces) ? raw.settings.workplaces : [],
             weeklySchedule: { ...defS.weeklySchedule, ...(raw.settings?.weeklySchedule || {}) },
             dailyShifts: raw.settings?.dailyShifts && typeof raw.settings.dailyShifts === "object" ? raw.settings.dailyShifts : {}
           };
@@ -991,7 +982,7 @@
             customChars: Array.isArray(raw.customChars) ? raw.customChars : [],
             calendar: raw.calendar && typeof raw.calendar === "object" ? raw.calendar : {},
             todos: Array.isArray(raw.todos) ? raw.todos : [],
-            goals: migratedGoals
+            goals: Array.isArray(raw.goals) ? raw.goals : []
           };
         }
       } catch {}
@@ -1329,8 +1320,8 @@
         rows.push({ ...info, day: d, accumNet });
       }
 
-      const weeklyBonusNet = (state.settings.weeklyAllowance && totalHours >= 60)
-        ? applyNetDeduction(Math.round((accumNet / Math.max(1, workDays)) * Math.floor(workDays / 5)), state.settings.payMode)
+      const weeklyBonusNet = (state.settings.weeklyAllowance && totalHours >= 60 && workDays > 0)
+        ? applyNetDeduction(Math.round((accumNet / workDays) * Math.floor(workDays / 5)), state.settings.payMode)
         : 0;
 
       return { rows, workDays, totalHours, baseNetTotal: accumNet, weeklyBonusNet, grandNetTotal: accumNet + weeklyBonusNet };
@@ -1477,8 +1468,8 @@
       const fin = getLedgerData();
 
       let isOff = false;
-      let startStr = s.startTime || "11:00";
-      let endStr = s.endTime || "20:00";
+      let startStr = s.startTime || "09:00";
+      let endStr = s.endTime || "18:00";
       let todayEarned = 0;
       let dailyEstForGoal = 0;
       let monthEarnedDisplay = 0;
@@ -1508,7 +1499,7 @@
         const pct = isOff ? 0 : Math.round(ratio * 100);
 
         todayEarned = isOff ? 0 : Math.round(todayShift.netTotal * ratio);
-        dailyEstForGoal = Math.max(1, todayShift.netTotal || Math.round(fin.gigCur.grandNetTotal / Math.max(1, fin.gigCur.workDays)));
+        dailyEstForGoal = Math.max(1, todayShift.netTotal || (fin.gigCur.workDays > 0 ? Math.round(fin.gigCur.grandNetTotal / fin.gigCur.workDays) : 1));
 
         const accumUpToToday = fin.gigCur.rows
           .filter(r => r.isoDate <= tISO && r.isWorking)
@@ -1534,8 +1525,8 @@
 
         const [sh, sm] = startStr.split(":").map(Number);
         const [eh, em] = endStr.split(":").map(Number);
-        const startSec = (sh || 11) * 3600 + (sm || 0) * 60;
-        let endSec = (eh || 20) * 3600 + (em || 0) * 60;
+        const startSec = (sh || 9) * 3600 + (sm || 0) * 60;
+        let endSec = (eh || 18) * 3600 + (em || 0) * 60;
         if (endSec <= startSec) endSec += 86400;
         const totalSec = Math.max(3600, endSec - startSec);
         const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
@@ -1680,32 +1671,34 @@
       const s = state.settings;
       const wps = s.workplaces || [];
 
-      document.getElementById("wpTableBody").innerHTML = wps.map(w => {
-        const est = computeShiftNetAmount({
-          payType: w.payType,
-          rate: w.rate,
-          startTime: w.startTime,
-          endTime: w.endTime,
-          breakMin: w.breakMin,
-          taxMode: w.taxMode,
-          isHoliday: false,
-          holidayBonus: false
-        });
-        return `
-          <tr>
-            <td><b>${w.name}</b></td>
-            <td>${w.payType === "daily" ? "일당" : "시급"}</td>
-            <td class="num-col">${krw(w.rate)}</td>
-            <td>${w.startTime}~${w.endTime} (${w.breakMin || 0}분)</td>
-            <td>${taxLabelKo(w.taxMode)}</td>
-            <td class="num-col"><span class="net-badge">${krw(est.netTotal)}</span></td>
-            <td><button type="button" class="nav-btn exit-btn" data-wpdel="${w.id}">삭제</button></td>
-          </tr>
-        `;
-      }).join("");
+      document.getElementById("wpTableBody").innerHTML = wps.length
+        ? wps.map(w => {
+            const est = computeShiftNetAmount({
+              payType: w.payType,
+              rate: w.rate,
+              startTime: w.startTime,
+              endTime: w.endTime,
+              breakMin: w.breakMin,
+              taxMode: w.taxMode,
+              isHoliday: false,
+              holidayBonus: false
+            });
+            return `
+              <tr>
+                <td><b>${w.name}</b></td>
+                <td>${w.payType === "daily" ? "일당" : "시급"}</td>
+                <td class="num-col">${krw(w.rate)}</td>
+                <td>${w.startTime}~${w.endTime} (${w.breakMin || 0}분)</td>
+                <td>${taxLabelKo(w.taxMode)}</td>
+                <td class="num-col"><span class="net-badge">${krw(est.netTotal)}</span></td>
+                <td><button type="button" class="nav-btn exit-btn" data-wpdel="${w.id}">삭제</button></td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:12px;">등록된 근무지/알바가 없습니다. 위에서 업장을 추가해 주세요.</td></tr>`;
 
       const orderDows = [1, 2, 3, 4, 5, 6, 0];
-      const wpOptsHtml = `<option value="">휴무/미지정</option>` + wps.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
+      const wpOptsHtml = `<option value="">미지정/휴무</option>` + wps.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
       document.getElementById("weeklyTableBody").innerHTML = orderDows.map(dow => {
         const rule = s.weeklySchedule[dow] || { workplaceId: "", startTime: "09:00", endTime: "18:00", breakMin: 60, holidayBonus: false };
         const wp = findWorkplace(rule.workplaceId);
@@ -1741,9 +1734,11 @@
       }).join("");
 
       const gAddWpSel = document.getElementById("gAddWp");
-      gAddWpSel.innerHTML = wps.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
+      gAddWpSel.innerHTML = wps.length
+        ? wps.map(w => `<option value="${w.id}">${w.name}</option>`).join("")
+        : `<option value="">업장을 먼저 추가하세요</option>`;
       if (!document.getElementById("gAddDate").value) {
-        document.getElementById("gAddDate").value = `${s.gigTargetMonth || todayISO().slice(0, 7)}-05`;
+        document.getElementById("gAddDate").value = `${s.gigTargetMonth || todayISO().slice(0, 7)}-01`;
       }
 
       const targetYm = document.getElementById("gigTargetMonth").value || s.gigTargetMonth || todayISO().slice(0, 7);
@@ -1851,10 +1846,10 @@
       document.getElementById("btnHolidayOvertime").classList.toggle("on", !!s.holidayOvertimePay);
       document.getElementById("setPayMode").value = s.payMode || "ins4";
 
-      document.getElementById("setSalary").value = Number(s.salary || 0).toLocaleString("ko-KR");
+      document.getElementById("setSalary").value = Number(s.salary || 0) > 0 ? Number(s.salary).toLocaleString("ko-KR") : "0";
       document.getElementById("setPayday").value = s.payday ?? 5;
-      document.getElementById("setStart").value = s.startTime || "11:00";
-      document.getElementById("setEnd").value = s.endTime || "20:00";
+      document.getElementById("setStart").value = s.startTime || "09:00";
+      document.getElementById("setEnd").value = s.endTime || "18:00";
       document.getElementById("setLunchStart").value = s.lunchStart || "12:00";
       document.getElementById("setLunchEnd").value = s.lunchEnd || "13:00";
       document.getElementById("setAnnualLeave").value = s.annualLeave ?? 0;
@@ -2215,7 +2210,7 @@
         payType: document.getElementById("wpPayTypeInput").value || "hourly",
         rate,
         startTime: document.getElementById("wpStartInput").value || "09:00",
-        endTime: document.getElementById("wpEndInput").value || "14:00",
+        endTime: document.getElementById("wpEndInput").value || "18:00",
         breakMin: Number(document.getElementById("wpBreakInput").value) || 0,
         taxMode: document.getElementById("wpTaxInput").value || "inherit"
       };
@@ -2386,8 +2381,8 @@
     document.getElementById("saveSettingsBtn").addEventListener("click", () => {
       state.settings.salary = parseCommaNum(document.getElementById("setSalary").value);
       state.settings.payday = Number(document.getElementById("setPayday").value) || 5;
-      state.settings.startTime = document.getElementById("setStart").value || "11:00";
-      state.settings.endTime = document.getElementById("setEnd").value || "20:00";
+      state.settings.startTime = document.getElementById("setStart").value || "09:00";
+      state.settings.endTime = document.getElementById("setEnd").value || "18:00";
       state.settings.lunchStart = document.getElementById("setLunchStart").value || "12:00";
       state.settings.lunchEnd = document.getElementById("setLunchEnd").value || "13:00";
       state.settings.annualLeave = Number(document.getElementById("setAnnualLeave").value) || 0;
