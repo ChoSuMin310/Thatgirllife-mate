@@ -75,10 +75,7 @@
 
     <form id="qForm">
       <div class="row2">
-        <div class="sel-wrap">
-          <select id="qMethod" aria-label="결제수단"></select>
-          <div id="qMethodCompact" class="sel-compact"></div>
-        </div>
+        <select id="qMethod" aria-label="결제수단"></select>
         <input id="qAmt" type="text" inputmode="numeric" placeholder="금액" required />
       </div>
       <div class="row3">
@@ -263,29 +260,31 @@
 
     function renderMethods(v3) {
       const sel = document.getElementById("qMethod");
-      const compact = document.getElementById("qMethodCompact");
       const prev = sel.value;
 
       const items = [
-        { value: "etc:", full: "기타", short: "기타" },
+        { value: "etc:", label: "기타", full: "기타" },
         ...v3.accounts.map(a => ({
-          value: `acc:${a.id}`,
-          full: fullAccountOptionLabel(a),
-          short: compactAccountLabel(a)
+          value: "acc:" + a.id,
+          label: compactAccountLabel(a),
+          full: fullAccountOptionLabel(a)
         })),
         ...v3.cards.map(c => ({
-          value: `card:${c.id}`,
-          full: `${c.name} (${c.type || "카드"})`,
-          short: c.name
+          value: "card:" + c.id,
+          label: c.name,
+          full: c.name + (c.type ? " (" + c.type + ")" : "")
         }))
       ];
 
-      sel.innerHTML = items.map(it => `<option value="${it.value}" data-short="${it.short.replace(/"/g, "&quot;")}">${it.full}</option>`).join("");
+      sel.innerHTML = items.map(it =>
+        "<option value=\"" + it.value + "\" title=\"" + it.full.replace(/"/g, "&quot;") + "\">" + it.label + "</option>"
+      ).join("");
+
       if (items.some(it => it.value === prev)) sel.value = prev;
       else if (items.length > 1) sel.value = items[1].value;
 
-      const opt = sel.options[sel.selectedIndex];
-      compact.textContent = opt ? (opt.dataset.short || opt.textContent) : "기타";
+      const cur = items.find(it => it.value === sel.value);
+      sel.title = cur ? cur.full : "기타";
     }
 
     function updatePreviewText() {
@@ -335,18 +334,9 @@
     }
 
     const qMethodEl = document.getElementById("qMethod");
-    const qMethodCompactEl = document.getElementById("qMethodCompact");
-    qMethodEl.addEventListener("focus", () => qMethodCompactEl.classList.add("hidden"));
-    qMethodEl.addEventListener("blur", () => {
-      const opt = qMethodEl.options[qMethodEl.selectedIndex];
-      qMethodCompactEl.textContent = opt ? (opt.dataset.short || opt.textContent) : "기타";
-      qMethodCompactEl.classList.remove("hidden");
-    });
     qMethodEl.addEventListener("change", () => {
       const opt = qMethodEl.options[qMethodEl.selectedIndex];
-      qMethodCompactEl.textContent = opt ? (opt.dataset.short || opt.textContent) : "기타";
-      qMethodCompactEl.classList.remove("hidden");
-      qMethodEl.blur();
+      qMethodEl.title = opt ? opt.title : "기타";
     });
 
     const qAmtEl = document.getElementById("qAmt");
