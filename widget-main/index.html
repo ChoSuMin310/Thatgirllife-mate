@@ -120,7 +120,6 @@
       transition: width .25s ease;
     }
 
-    /* 트랙 위 캐릭터가 진행률에 맞춰 좌->우 이동 */
     .track-stage {
       position: relative;
       padding-top: 74px;
@@ -781,9 +780,15 @@
     function switchView(nextView) {
       state.view = nextView;
       saveState();
-      document.getElementById("viewHome").hidden = nextView !== "home";
-      document.getElementById("viewDecor").hidden = nextView !== "decor";
-      document.getElementById("viewSettings").hidden = nextView !== "settings";
+      const homeEl = document.getElementById("viewHome");
+      const decorEl = document.getElementById("viewDecor");
+      const settingsEl = document.getElementById("viewSettings");
+
+      homeEl.hidden = nextView !== "home";
+      homeEl.style.display = nextView === "home" ? "flex" : "none";
+      decorEl.hidden = nextView !== "decor";
+      settingsEl.hidden = nextView !== "settings";
+
       document.getElementById("navHome").classList.toggle("active", nextView === "home");
       document.getElementById("navSettings").classList.toggle("active", nextView === "settings");
       if (nextView === "decor") renderDecorUI();
@@ -990,7 +995,6 @@
       document.getElementById("progressFill").style.width = `${pct}%`;
       document.getElementById("progressPct").textContent = `${pct}%`;
 
-      // 진행률(0%~100%)에 맞춰 캐릭터가 왼쪽에서 오른쪽으로 이동
       const walkerEl = document.getElementById("heroWalker");
       const clampedLeftPct = Math.min(92, Math.max(8, ratio * 100));
       walkerEl.style.left = `${clampedLeftPct}%`;
