@@ -33,14 +33,6 @@
     form { display:flex; flex-direction:column; gap:8px; }
     .row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
     .row3 { display:grid; grid-template-columns:1.1fr 1.4fr auto; gap:6px; align-items:center; }
-    .sel-wrap { position:relative; }
-    .sel-compact {
-      position:absolute; inset:1px 24px 1px 10px;
-      display:flex; align-items:center;
-      background:#12151b; color:#fff; font-size:13px;
-      pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-    }
-    .sel-compact.hidden { display:none; }
     input, select { width:100%; box-sizing:border-box; padding:8px 10px; border-radius:10px; border:1px solid #2e3544; background:#12151b; color:#fff; font-size:13px; }
     button.submit-btn { padding:8px 12px; border-radius:10px; border:none; background:#3b82f6; color:#fff; font-weight:700; cursor:pointer; font-size:13px; white-space:nowrap; }
     .hint { font-size:11px; color:#9ca3af; line-height:1.45; min-height:16px; }
@@ -117,23 +109,36 @@
       return digits.length >= 4 ? digits.slice(-4) : digits;
     }
 
+    function getAccountAlias(a) {
+      if (!a) return "";
+      if (typeof a.alias === "string" && a.alias.trim()) return a.alias.trim();
+      const n = String(a.name || "").trim();
+      if (n && !/^[0-9-]{6,}$/.test(n)) return n;
+      return "";
+    }
+
+    function getAccountNumber(a) {
+      if (!a) return "";
+      if (typeof a.accountNumber === "string" && a.accountNumber.trim()) return a.accountNumber.trim();
+      const n = String(a.name || "").trim();
+      if (/^[0-9-]{6,}$/.test(n)) return n;
+      return String(a.num || "").trim();
+    }
+
     function fullAccountOptionLabel(a) {
       if (!a) return "통장";
       const bank = String(a.bank || "").trim();
-      const alias = String(a.name || "").trim();
-      const tail = alias || last4Digits(a.name) || last4Digits(a.num);
-      return [bank, tail].filter(Boolean).join(" · ") || "통장";
+      const alias = getAccountAlias(a);
+      const acct = getAccountNumber(a);
+      return [bank, alias, acct].filter(Boolean).join(" · ") || "통장";
     }
 
     function compactAccountLabel(a) {
       if (!a) return "통장";
       const bankShort = shortBankName(a.bank);
-      const alias = String(a.name || "").trim();
-      const looksLikeAcct = /^[0-9-]{6,}$/.test(alias);
-      if (alias && !looksLikeAcct) {
-        return `${bankShort} · ${alias}`;
-      }
-      const tail = last4Digits(alias) || last4Digits(a.num);
+      const alias = getAccountAlias(a);
+      if (alias) return `${bankShort} · ${alias}`;
+      const tail = last4Digits(getAccountNumber(a));
       return tail ? `${bankShort} ${tail}` : bankShort;
     }
 
@@ -224,7 +229,15 @@
       const fixSum = v3.fixedExpenses.reduce((s, f) => s + (Number(f.amount) || 0), 0);
       localStorage.setItem(SHARED_KEY, JSON.stringify({
         ...sh,
-        accounts: v3.accounts.map(a => ({ id: a.id, bank: a.bank, name: a.name, owner: a.owner || "나", balance: Number(a.balance) || 0, excludeFromTotal: !!a.excludeFromTotal })),
+        accounts: v3.accounts.map(a => ({
+          id: a.id, bank: a.bank,
+          name: getAccountAlias(a) || getAccountNumber(a) || a.name || "",
+          alias: getAccountAlias(a),
+          accountNumber: getAccountNumber(a),
+          owner: a.owner || "나",
+          balance: Number(a.balance) || 0,
+          excludeFromTotal: !!a.excludeFromTotal
+        })),
         fixedExpenses: v3.fixedExpenses.map(f => ({ id: f.id, title: f.name || f.title || "", day: Number(f.day) || 1, amount: Number(f.amount) || 0, payKind: f.payKind || "acc", payId: f.payId || "" })),
         txs: v3.txs.map(t => ({
           id: t.id,
@@ -277,7 +290,7 @@
       ];
 
       sel.innerHTML = items.map(it =>
-        "<option value=\"" + it.value + "\" title=\"" + it.full.replace(/"/g, "&quot;") + "\">" + it.label + "</option>"
+        `<option value="${it.value}" title="${it.full.replace(/"/g, "&quot;")}">${it.label}</option>`
       ).join("");
 
       if (items.some(it => it.value === prev)) sel.value = prev;
@@ -306,12 +319,10 @@
       const monthExpTxs = v3.txs.filter(t => String(t.date || "").startsWith(ym) && (t.type || "expense") === "expense");
       const monthSpend = monthExpTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
-      // 카드 정기결제와 중복되지 않는 고정지출만 계산
       const nonCardFixed = v3.fixedExpenses
         .filter(f => f.payKind !== "card")
         .reduce((s, f) => s + (Number(f.amount) || 0), 0);
 
-      // 다음 달 나갈 확정 예정액: 신용카드 결제 예정액 + 카드와 중복 없는 고정지출
       const cardScheduled = monthExpTxs
         .filter(t => {
           const c = t.cardId ? v3.cards.find(x => x.id === t.cardId) : null;

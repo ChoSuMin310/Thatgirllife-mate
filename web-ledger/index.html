@@ -40,6 +40,7 @@
     form input, form select, .filters input, .filters select { padding: 8px; border: 1px solid #d6dae3; border-radius: 8px; background: #fff; color: #181a1f; }
     .btn { padding: 8px 16px; border: 1px solid #1f2937; border-radius: 8px; background: #1f2937; color: #fff; cursor: pointer; font-weight: 600; }
     .btn.gray { background: #fff; color: #181a1f; border-color: #d6dae3; }
+    .btn.inc-on { background: #16a34a; color: #fff; border-color: #15803d; }
     .del { padding: 3px 8px; border: 1px solid #fecaca; background: #fffafa; color: #dc2626; border-radius: 6px; cursor: pointer; font-size: 12px; }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 700; background: #eef1f6; color: #334155; }
     .badge.me { background: #e6f4f1; color: #0f766e; }
@@ -75,7 +76,7 @@
               <tr>
                 <th>부담자</th>
                 <th>계좌</th>
-                <th>연결 카드(결제일)</th>
+                <th>연결 카드(결제일 → 출금예정)</th>
                 <th class="r">현재 잔액</th>
                 <th class="r">출금 예정</th>
                 <th class="r">결제 후 예상</th>
@@ -157,11 +158,11 @@
           <h2>계좌 등록</h2>
           <form id="accForm">
             <input id="aBank" placeholder="은행" required />
-            <input id="aName" placeholder="계좌명" required />
+            <input id="aAcct" placeholder="계좌번호" required />
+            <input id="aAlias" placeholder="별칭 (선택)" />
             <input id="aOwner" placeholder="소유자" list="owners" required style="width:90px" />
             <datalist id="owners"><option>나</option></datalist>
             <input type="text" inputmode="numeric" data-money="1" id="aBal" placeholder="현재 잔액" required style="width:145px" />
-            <input id="aNum" placeholder="끝 4자리 (선택)" maxlength="4" style="width:120px" />
             <button class="btn">등록</button>
           </form>
           <ul class="list" id="accList"></ul>
@@ -239,6 +240,39 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const todayStr = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
+    function getAlias(a) {
+      if (!a) return '';
+      if (typeof a.alias === 'string' && a.alias.trim()) return a.alias.trim();
+      const n = String(a.name || '').trim();
+      if (n && !/^[0-9-]{6,}$/.test(n)) return n;
+      return '';
+    }
+    function getAcctNo(a) {
+      if (!a) return '';
+      if (typeof a.accountNumber === 'string' && a.accountNumber.trim()) return a.accountNumber.trim();
+      const n = String(a.name || '').trim();
+      if (/^[0-9-]{6,}$/.test(n)) return n;
+      return String(a.num || '').trim();
+    }
+
+    function getEffectivePayDate(ym, payDay) {
+      const dayNum = Number(payDay);
+      if (!ym || !/^\d{4}-\d{2}$/.test(ym) || !dayNum) return null;
+      const [y, m] = ym.split('-').map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      const clamped = Math.min(Math.max(dayNum, 1), lastDay);
+      const dt = new Date(y, m - 1, clamped);
+      // 토요일(6) -> 다음 월요일(+2일), 일요일(0) -> 월요일(+1일)
+      if (dt.getDay() === 6) dt.setDate(dt.getDate() + 2);
+      else if (dt.getDay() === 0) dt.setDate(dt.getDate() + 1);
+      return {
+        originalDay: clamped,
+        effectiveDay: dt.getDate(),
+        shifted: dt.getDate() !== clamped || dt.getMonth() !== (m - 1),
+        label: `${dt.getMonth() + 1}/${dt.getDate()}`
+      };
+    }
+
     function bindMoneyInputs() {
       document.querySelectorAll('input[data-money="1"]').forEach(el => {
         if (el.dataset.bound === '1') return;
@@ -251,20 +285,19 @@
     }
 
     function emptyDb() {
-      return {
-        accounts: [],
-        cards: [],
-        wallets: [],
-        fixedExpenses: [],
-        txs: [],
-        starred: []
-      };
+      return { accounts: [], cards: [], wallets: [], fixedExpenses: [], txs: [], starred: [] };
     }
 
     function normalizeDb(raw) {
       const d = raw && typeof raw === 'object' ? raw : emptyDb();
       return {
-        accounts: Array.isArray(d.accounts) ? d.accounts : [],
+        accounts: Array.isArray(d.accounts) ? d.accounts.map(a => ({
+          ...a,
+          alias: getAlias(a),
+          accountNumber: getAcctNo(a),
+          name: getAlias(a) || getAcctNo(a) || a.name || '',
+          excludeFromTotal: !!a.excludeFromTotal
+        })) : [],
         cards: Array.isArray(d.cards) ? d.cards : [],
         wallets: Array.isArray(d.wallets) ? d.wallets : [],
         fixedExpenses: Array.isArray(d.fixedExpenses) ? d.fixedExpenses : [],
@@ -280,16 +313,26 @@
         const current = JSON.parse(localStorage.getItem(SHARED_KEY) || '{}');
         localStorage.setItem(SHARED_KEY, JSON.stringify({
           ...current,
-          accounts: db.accounts.map(a => ({ id: a.id, bank: a.bank, name: a.name, owner: a.owner, balance: Number(a.balance) || 0 })),
-          fixedExpenses: db.fixedExpenses.map(f => ({ id: f.id, title: f.name, day: Number(f.day) || 1, amount: Number(f.amount) || 0 })),
+          accounts: db.accounts.map(a => ({
+            id: a.id, bank: a.bank,
+            name: getAlias(a) || getAcctNo(a) || a.name || '',
+            alias: getAlias(a),
+            accountNumber: getAcctNo(a),
+            owner: a.owner || '나',
+            balance: Number(a.balance) || 0,
+            excludeFromTotal: !!a.excludeFromTotal
+          })),
+          fixedExpenses: db.fixedExpenses.map(f => ({ id: f.id, title: f.name, day: Number(f.day) || 1, amount: Number(f.amount) || 0, payKind: f.payKind || 'acc', payId: f.payId || '' })),
           txs: db.txs.map(t => ({
             id: t.id,
-            type: 'expense',
+            type: t.type || 'expense',
             date: t.date,
             amount: Number(t.amount) || 0,
             accountId: t.accountId || '',
+            cardId: t.cardId || null,
             category: t.category || '',
-            memo: t.merchant ? (t.memo ? `${t.merchant} · ${t.memo}` : t.merchant) : (t.memo || '')
+            merchant: t.merchant || '',
+            memo: t.memo || ''
           }))
         }));
       } catch {}
@@ -352,8 +395,12 @@
     const acc = id => db.accounts.find(a => a.id === id);
     const card = id => db.cards.find(c => c.id === id);
     const wallet = id => db.wallets.find(w => w.id === id);
-    const accLabel = a => a ? `${a.bank} ${a.name}${a.owner ? ` (${a.owner})` : ``}` : `(삭제된 계좌)`;
-    const badge = o => o ? `<span class="badge ${o === `나` ? `me` : `other`}">${esc(o)}</span>` : ``;
+    const accLabel = a => {
+      if (!a) return '(삭제된 계좌)';
+      const mainTitle = getAlias(a) || getAcctNo(a) || a.name || '';
+      return `${a.bank} ${mainTitle}${a.owner ? ` (${a.owner})` : ''}`;
+    };
+    const badge = o => o ? `<span class="badge ${o === '나' ? 'me' : 'other'}">${esc(o)}</span>` : '';
     const owners = () => [...new Set([...db.accounts.map(a => a.owner), ...db.wallets.map(w => w.owner)].filter(Boolean))];
     const monthTxs = () => db.txs.filter(t => String(t.date || '').startsWith($('#month').value));
     const sumBy = (list, keyFn) => {
@@ -387,7 +434,7 @@
             if (targetAcc) targetAcc.balance = Number(targetAcc.balance || 0) - amt;
           }
           db.txs.push({
-            id: uid(), date: dateStr, amount: amt, merchant: f.name,
+            id: uid(), type: 'expense', date: dateStr, amount: amt, merchant: f.name,
             category: f.category || '기타', memo: `매월 ${day}일 고정지출`,
             cardId: c.id, accountId: targetAccId, walletId: null, fixedId: f.id
           });
@@ -397,7 +444,7 @@
           if (!targetAcc) return;
           targetAcc.balance = Number(targetAcc.balance || 0) - amt;
           db.txs.push({
-            id: uid(), date: dateStr, amount: amt, merchant: f.name,
+            id: uid(), type: 'expense', date: dateStr, amount: amt, merchant: f.name,
             category: f.category || '기타', memo: `매월 ${day}일 계좌 고정지출`,
             cardId: null, accountId: targetAcc.id, walletId: null, fixedId: f.id
           });
@@ -409,7 +456,7 @@
     }
 
     function getScheduledWithdrawals() {
-      const list = monthTxs();
+      const list = monthTxs().filter(t => (t.type || 'expense') === 'expense');
       const byAcc = {};
       list.forEach(t => {
         const c = t.cardId ? card(t.cardId) : null;
@@ -473,33 +520,43 @@
 
     function renderDash() {
       const list = monthTxs();
-      const monthSpend = list.reduce((s, t) => s + Number(t.amount || 0), 0);
-      const totalAccBalance = db.accounts.filter(a => !a.excludeFromTotal).reduce((s, a) => s + Number(a.balance || 0), 0);
+      const expList = list.filter(t => (t.type || 'expense') === 'expense');
+      const monthSpend = expList.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const includedAccounts = db.accounts.filter(a => !a.excludeFromTotal);
+      const totalAccBalance = includedAccounts.reduce((s, a) => s + Number(a.balance || 0), 0);
       const totalWalletBalance = db.wallets.reduce((s, w) => s + Number(w.balance || 0), 0);
       const scheduledByAcc = getScheduledWithdrawals();
       const totalScheduled = Object.values(scheduledByAcc).reduce((s, v) => s + v, 0);
       const expectedAccBalance = totalAccBalance - totalScheduled;
       const totalAfterWithWallets = expectedAccBalance + totalWalletBalance;
+      const ym = $('#month').value;
 
       $('#summary').innerHTML = `
-        <div class="stat"><span>통장 현재 잔액 합계</span><b>${won(totalAccBalance)}</b><small>${db.accounts.length}개 계좌</small></div>
+        <div class="stat"><span>통장 현재 잔액 합계</span><b>${won(totalAccBalance)}</b><small>${includedAccounts.length}개 포함 계좌</small></div>
         <div class="stat"><span>결제일 출금 예정액</span><b class="warn">${won(totalScheduled)}</b><small>신용카드 결제일 기준</small></div>
         <div class="stat"><span>결제일 이후 통장 예상</span><b class="${expectedAccBalance < 0 ? 'warn' : 'ok'}">${won(expectedAccBalance)}</b><small>출금 반영 후 통장 잔액</small></div>
         <div class="stat"><span>페이·멤버십 적립금</span><b class="point">${won(totalWalletBalance)}</b><small>${db.wallets.length}개 적립처 합계</small></div>
         <div class="stat"><span>결제 후 총 가용 자산</span><b class="${totalAfterWithWallets < 0 ? 'warn' : 'ok'}">${won(totalAfterWithWallets)}</b><small>예상 통장 + 적립금</small></div>
-        <div class="stat"><span>이번 달 총지출</span><b>${won(monthSpend)}</b><small>${list.length}건 사용</small></div>
+        <div class="stat"><span>이번 달 총지출</span><b>${won(monthSpend)}</b><small>${expList.length}건 사용</small></div>
       `;
 
       $('#accBody').innerHTML = db.accounts.map(a => {
         const cs = db.cards
           .filter(c => c.accountId === a.id)
-          .map(c => `${esc(c.name)}${c.payDay ? `(${c.payDay}일)` : ''}`)
+          .map(c => {
+            if (!c.payDay) return esc(c.name);
+            const eff = getEffectivePayDate(ym, c.payDay);
+            const dateInfo = eff
+              ? (eff.shifted ? `${c.payDay}일 → ${eff.label} 출금` : `${eff.label} 출금`)
+              : `${c.payDay}일`;
+            return `${esc(c.name)}(${dateInfo})`;
+          })
           .join(', ') || '-';
         const sched = scheduledByAcc[a.id] || 0;
         const afterBal = Number(a.balance || 0) - sched;
         return `<tr>
           <td>${badge(a.owner)}</td>
-          <td>${esc(a.bank)} ${esc(a.name)}</td>
+          <td>${esc(accLabel(a))}${a.excludeFromTotal ? '<small>총잔고 제외</small>' : ''}</td>
           <td>${cs}</td>
           <td class="r"><b>${won(a.balance)}</b></td>
           <td class="r warn">${won(sched)}</td>
@@ -513,14 +570,14 @@
         <td class="r point">${won(w.balance)}</td>
       </tr>`).join('') || '<tr><td colspan="3" class="empty">등록된 페이·멤버십 적립금이 없습니다</td></tr>';
 
-      const byCat = sumBy(list, t => t.category);
+      const byCat = sumBy(expList, t => t.category);
       drawChart('chCat', {
         type: 'doughnut',
         data: { labels: Object.keys(byCat), datasets: [{ data: Object.values(byCat), backgroundColor: PALETTE }] },
         options: { plugins: { legend: { position: 'right' } } }
       });
 
-      const byPay = sumBy(list, t => {
+      const byPay = sumBy(expList, t => {
         if (t.walletId) return wallet(t.walletId)?.name ?? '(삭제된 적립금)';
         if (t.cardId) return card(t.cardId)?.name ?? '(삭제된 카드)';
         return '계좌 직접';
@@ -531,7 +588,7 @@
         options: { indexAxis: 'y', plugins: { legend: { display: false } } }
       });
 
-      const y = ($('#month').value || '2026-12').slice(0, 4);
+      const y = (ym || '2026-12').slice(0, 4);
       const months = [...Array(12)].map((_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
       drawChart('chTrend', {
         type: 'bar',
@@ -542,7 +599,7 @@
             backgroundColor: PALETTE[i % PALETTE.length],
             data: months.map(m => db.txs
               .filter(t => {
-                if (!String(t.date || '').startsWith(m)) return false;
+                if (!String(t.date || '').startsWith(m) || (t.type || 'expense') !== 'expense') return false;
                 const ownerName = t.walletId ? wallet(t.walletId)?.owner : acc(t.accountId)?.owner;
                 return ownerName === o;
               })
@@ -563,7 +620,7 @@
         const w = wallet(id);
         if (!w) return alert('선택한 적립금을 찾을 수 없습니다.');
         w.balance = Number(w.balance || 0) - amt;
-        db.txs.push({ id: uid(), date: $('#tDate').value, amount: amt, merchant: $('#tMer').value.trim(), category: $('#tCat').value, memo: $('#tMemo').value.trim(), cardId: null, accountId: null, walletId: w.id });
+        db.txs.push({ id: uid(), type: 'expense', date: $('#tDate').value, amount: amt, merchant: $('#tMer').value.trim(), category: $('#tCat').value, memo: $('#tMemo').value.trim(), cardId: null, accountId: null, walletId: w.id });
       } else {
         const c = k === 'card' ? card(id) : null;
         const targetAccId = c ? c.accountId : id;
@@ -571,7 +628,7 @@
           const targetAcc = acc(targetAccId);
           if (targetAcc) targetAcc.balance = Number(targetAcc.balance || 0) - amt;
         }
-        db.txs.push({ id: uid(), date: $('#tDate').value, amount: amt, merchant: $('#tMer').value.trim(), category: $('#tCat').value, memo: $('#tMemo').value.trim(), cardId: c ? c.id : null, accountId: targetAccId, walletId: null });
+        db.txs.push({ id: uid(), type: 'expense', date: $('#tDate').value, amount: amt, merchant: $('#tMer').value.trim(), category: $('#tCat').value, memo: $('#tMemo').value.trim(), cardId: c ? c.id : null, accountId: targetAccId, walletId: null });
       }
 
       save();
@@ -582,18 +639,19 @@
     function restoreBalanceForTx(tx) {
       const amt = Number(tx?.amount) || 0;
       if (!tx || !amt) return;
+      const sign = (tx.type || 'expense') === 'income' ? -1 : 1;
       if (tx.walletId) {
         const w = wallet(tx.walletId);
-        if (w) w.balance = (Number(w.balance) || 0) + amt;
+        if (w) w.balance = (Number(w.balance) || 0) + amt * sign;
       } else if (tx.cardId) {
         const c = card(tx.cardId);
         if (c && c.type !== '신용' && tx.accountId) {
           const a = acc(tx.accountId);
-          if (a) a.balance = (Number(a.balance) || 0) + amt;
+          if (a) a.balance = (Number(a.balance) || 0) + amt * sign;
         }
       } else if (tx.accountId) {
         const a = acc(tx.accountId);
-        if (a) a.balance = (Number(a.balance) || 0) + amt;
+        if (a) a.balance = (Number(a.balance) || 0) + amt * sign;
       }
     }
 
@@ -607,6 +665,7 @@
         .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
       $('#txBody').innerHTML = list.map(t => {
+        const isInc = (t.type || 'expense') === 'income';
         const fixedTag = t.fixedId ? '<span class="badge fixed">고정</span>' : '';
         if (t.walletId) {
           const w = wallet(t.walletId);
@@ -616,7 +675,7 @@
             <td>${esc(t.category)}</td>
             <td>${esc(w?.name ?? '(삭제된 적립금)')}</td>
             <td>${badge(w?.owner)}<small>${esc(w?.kind ?? '적립금')}</small></td>
-            <td class="r ${t.type === `income` ? `ok` : ``}">${t.type === `income` ? `+` : ``}${won(t.amount)}</td>
+            <td class="r ${isInc ? 'ok' : ''}">${isInc ? '+' : ''}${won(t.amount)}</td>
             <td><button class="del" data-id="${t.id}">삭제</button></td>
           </tr>`;
         }
@@ -626,13 +685,14 @@
           <td>${esc(t.merchant)}${fixedTag}<small>${esc(t.memo)}</small></td>
           <td>${esc(t.category)}</td>
           <td>${t.cardId ? esc(card(t.cardId)?.name ?? '(삭제된 카드)') : '계좌 직접'}</td>
-          <td>${badge(a?.owner)}<small>${esc(a ? a.bank + ' ' + a.name : '')}</small></td>
-          <td class="r ${t.type === `income` ? `ok` : ``}">${t.type === `income` ? `+` : ``}${won(t.amount)}</td>
+          <td>${badge(a?.owner)}<small>${esc(a ? accLabel(a) : '')}</small></td>
+          <td class="r ${isInc ? 'ok' : ''}">${isInc ? '+' : ''}${won(t.amount)}</td>
           <td><button class="del" data-id="${t.id}">삭제</button></td>
         </tr>`;
       }).join('') || '<tr><td colspan="7" class="empty">이번 달 내역이 없습니다</td></tr>';
 
-      $('#txTotal').textContent = `${list.length}건 · ${won(list.reduce((s, t) => s + Number(t.amount || 0), 0))}`;
+      const netSum = list.reduce((s, t) => s + ((t.type || 'expense') === 'income' ? Number(t.amount || 0) : -Number(t.amount || 0)), 0);
+      $('#txTotal').textContent = `${list.length}건 · ${netSum < 0 ? '-' : ''}${won(Math.abs(netSum))}`;
     }
 
     $('#txBody').onclick = e => {
@@ -647,13 +707,17 @@
 
     $('#accForm').onsubmit = e => {
       e.preventDefault();
+      const alias = $('#aAlias').value.trim();
+      const acct = $('#aAcct').value.trim();
       db.accounts.push({
         id: uid(),
         bank: $('#aBank').value.trim(),
-        name: $('#aName').value.trim(),
+        accountNumber: acct,
+        alias,
+        name: alias || acct,
         owner: $('#aOwner').value.trim(),
         balance: numVal($('#aBal').value),
-        num: $('#aNum').value.trim()
+        excludeFromTotal: false
       });
       save();
       e.target.reset();
@@ -709,30 +773,48 @@
     };
 
     function renderSettings() {
-      $('#accList').innerHTML = db.accounts.map(a => `<li>
-        <span>
-          ${badge(a.owner)} ${esc(a.bank)} ${esc(a.name)} ${a.num ? '· ****' + esc(a.num) : ''}
-          · 현재 잔액: <b>${won(a.balance)}</b>
-        </span>
-        <span>
-          <button class="btn gray" data-excl-acc="${a.id}" style="padding:4px 8px;font-size:12px">${a.excludeFromTotal ? '저축 제외됨' : '총잔고 포함'}</button>
-          <button class="btn gray" data-star-acc="${a.id}" style="padding:4px 8px;font-size:12px">${isStarred('acc:' + a.id) ? '★' : '☆'}</button>
-          <button class="btn gray" data-editbal="${a.id}" style="padding:4px 10px;font-size:12px">잔액 수정</button>
-          <button class="del" data-acc="${a.id}">삭제</button>
-        </span>
-      </li>`).join('');
+      const ym = $('#month').value;
+      $('#accList').innerHTML = db.accounts.map(a => {
+        const included = !a.excludeFromTotal;
+        const aliasTxt = getAlias(a);
+        const acctTxt = getAcctNo(a);
+        return `<li>
+          <span>
+            ${badge(a.owner)} <b>${esc(a.bank)}</b>
+            ${aliasTxt ? `· ${esc(aliasTxt)}` : ''}
+            ${acctTxt ? `<small>${esc(acctTxt)}</small>` : ''}
+            · 현재 잔액: <b>${won(a.balance)}</b>
+          </span>
+          <span>
+            <button class="btn ${included ? 'inc-on' : 'gray'}" data-excl-acc="${a.id}" style="padding:4px 10px;font-size:12px">${included ? '총잔고 포함' : '총잔고 미포함'}</button>
+            <button class="btn gray" data-star-acc="${a.id}" style="padding:4px 8px;font-size:12px">${isStarred('acc:' + a.id) ? '★' : '☆'}</button>
+            <button class="btn gray" data-editinfo="${a.id}" style="padding:4px 10px;font-size:12px">정보 수정</button>
+            <button class="btn gray" data-editbal="${a.id}" style="padding:4px 10px;font-size:12px">잔액 수정</button>
+            <button class="del" data-acc="${a.id}">삭제</button>
+          </span>
+        </li>`;
+      }).join('');
 
-      $('#cardList').innerHTML = db.cards.map(c => `<li>
-        <span><b>${esc(c.name)}</b> <small>${esc(c.issuer)} ${esc(c.type)}${c.payDay ? ' · 매월 ' + esc(c.payDay) + '일 결제' : ''}</small></span>
-        <span>
-          출금
-          <select data-relink="${c.id}">
-            ${db.accounts.map(a => `<option value="${a.id}" ${a.id === c.accountId ? 'selected' : ''}>${esc(accLabel(a))}</option>`).join('')}
-          </select>
-          <button class="btn gray" data-star-card="${c.id}" style="padding:4px 8px;font-size:12px">${isStarred('card:' + c.id) ? '★' : '☆'}</button>
-          <button class="del" data-card="${c.id}">삭제</button>
-        </span>
-      </li>`).join('');
+      $('#cardList').innerHTML = db.cards.map(c => {
+        let payText = '';
+        if (c.payDay) {
+          const eff = getEffectivePayDate(ym, c.payDay);
+          payText = eff && eff.shifted
+            ? ` · 매월 ${esc(c.payDay)}일 결제 (${eff.label} 출금 예정)`
+            : ` · 매월 ${esc(c.payDay)}일 결제${eff ? ` (${eff.label} 출금 예정)` : ''}`;
+        }
+        return `<li>
+          <span><b>${esc(c.name)}</b> <small>${esc(c.issuer)} ${esc(c.type)}${payText}</small></span>
+          <span>
+            출금
+            <select data-relink="${c.id}">
+              ${db.accounts.map(a => `<option value="${a.id}" ${a.id === c.accountId ? 'selected' : ''}>${esc(accLabel(a))}</option>`).join('')}
+            </select>
+            <button class="btn gray" data-star-card="${c.id}" style="padding:4px 8px;font-size:12px">${isStarred('card:' + c.id) ? '★' : '☆'}</button>
+            <button class="del" data-card="${c.id}">삭제</button>
+          </span>
+        </li>`;
+      }).join('');
 
       $('#fixedList').innerHTML = db.fixedExpenses.map(f => {
         const payText = f.payKind === 'card'
@@ -774,16 +856,44 @@
       const exclAccId = e.target.dataset.exclAcc;
       if (exclAccId) {
         const target = acc(exclAccId);
-        if (target) { target.excludeFromTotal = !target.excludeFromTotal; save(); render(); }
+        if (target) {
+          target.excludeFromTotal = !target.excludeFromTotal;
+          save();
+          render();
+        }
         return;
       }
       const starAccId = e.target.dataset.starAcc;
       if (starAccId) { toggleStar('acc:' + starAccId); return; }
+
+      const editInfoId = e.target.dataset.editinfo;
+      if (editInfoId) {
+        const target = acc(editInfoId);
+        if (!target) return;
+        const nextBank = prompt('은행명을 입력하세요:', target.bank || '');
+        if (nextBank === null) return;
+        const nextAcct = prompt('계좌번호를 입력하세요:', getAcctNo(target));
+        if (nextAcct === null) return;
+        const nextAlias = prompt('별칭을 입력하세요 (선택):', getAlias(target));
+        if (nextAlias === null) return;
+        const nextOwner = prompt('소유자를 입력하세요:', target.owner || '나');
+        if (nextOwner === null) return;
+
+        target.bank = nextBank.trim() || target.bank;
+        target.accountNumber = nextAcct.trim();
+        target.alias = nextAlias.trim();
+        target.name = target.alias || target.accountNumber;
+        target.owner = nextOwner.trim();
+        save();
+        render();
+        return;
+      }
+
       const editId = e.target.dataset.editbal;
       if (editId) {
         const target = acc(editId);
         if (!target) return;
-        const nextBal = prompt(`${target.bank} ${target.name}의 현재 잔액을 입력하세요:`, fmtComma(target.balance ?? 0));
+        const nextBal = prompt(`${target.bank} ${getAlias(target) || getAcctNo(target) || target.name}의 현재 잔액을 입력하세요:`, fmtComma(target.balance ?? 0));
         if (nextBal === null) return;
         target.balance = numVal(nextBal);
         save();
