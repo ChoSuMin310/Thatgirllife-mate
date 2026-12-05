@@ -288,11 +288,13 @@
       align-items: center;
       gap: 8px;
       margin: 14px 0 8px;
+      flex-wrap: wrap;
     }
     .sec-head:first-child { margin-top: 0; }
     .sec-lbl { font-size: 13px; font-weight: 800; color: var(--muted); margin: 14px 0 8px; }
     .sec-head .sec-lbl { margin: 0; }
     .sec-lbl:first-child { margin-top: 0; }
+    .sec-actions { display: flex; gap: 6px; align-items: center; }
 
     .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
@@ -519,11 +521,14 @@
       </section>
     </main>
 
-    <!-- 2. 설정 화면 (캐릭터 / 사진 옆 꾸미기 포함) -->
+    <!-- 2. 설정 화면 (캐릭터 / 사진 옆 꾸미기 + 다크모드 포함) -->
     <section class="card" id="viewSettings" hidden>
       <div class="sec-head">
         <span class="sec-lbl">캐릭터 / 사진</span>
-        <button type="button" class="btn sm primary" id="openDecorPanelBtn">꾸미기</button>
+        <div class="sec-actions">
+          <button type="button" class="btn sm primary" id="openDecorPanelBtn">꾸미기</button>
+          <button type="button" class="btn sm" id="settingsDarkModeBtn">다크 모드</button>
+        </div>
       </div>
       <div class="char-grid" id="charGrid"></div>
       <div class="switch-row" style="margin-top:6px;">
@@ -531,14 +536,9 @@
         <button type="button" class="toggle-pill" id="animToggle" aria-label="번갈아 움직임"></button>
       </div>
 
-      <!-- 꾸미기 상세 영역 -->
+      <!-- 꾸미기 상세 영역 (즉시 자동 적용) -->
       <div class="sub-box" id="decorPanelBox" style="display:none;margin-top:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <b style="font-size:13px;">꾸미기</b>
-          <button type="button" class="btn sm primary" id="decorApplyHomeBtn">적용 후 홈으로</button>
-        </div>
-
-        <div class="sec-lbl" style="margin-top:4px;">글꼴</div>
+        <div class="sec-lbl" style="margin-top:0;">글꼴</div>
         <div class="row-flex">
           <select id="fontSelect" style="flex:1;">
             <option value="system">기본 고딕</option>
@@ -550,11 +550,6 @@
 
         <div class="sub-box" style="margin-top:10px;font-size:14px;font-weight:700;" id="decorPreviewBanner">
           퇴근까지 3시간 00분 · ₩89,286
-        </div>
-
-        <div class="switch-row" style="margin-top:6px;">
-          <span style="font-weight:700;font-size:13px;">다크 모드</span>
-          <button type="button" class="toggle-pill" id="decorDarkToggle" aria-label="다크 모드"></button>
         </div>
 
         <div class="sec-lbl">테마</div>
@@ -571,10 +566,10 @@
 
         <div class="sec-lbl">위젯 사진 / 이미지</div>
         <div class="row-flex">
-          <label class="btn" style="cursor:pointer;">사진 선택 <input type="file" id="decorPhotoFile" accept="image/*" hidden /></label>
-          <input type="text" id="decorPhotoUrl" placeholder="이미지 주소(URL) 또는 이모지" style="flex:1;min-width:150px;" />
-          <button type="button" class="btn primary" id="decorApplyCloseBtn">적용 후 홈으로</button>
+          <label class="btn primary" style="cursor:pointer;">사진 선택 <input type="file" id="decorPhotoFile" accept="image/*" hidden /></label>
+          <input type="text" id="decorPhotoUrl" placeholder="이미지 주소(URL) 또는 이모지 입력 시 자동 적용" style="flex:1;min-width:150px;" />
         </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;" id="decorStatusMsg">선택하거나 입력하는 즉시 적용됩니다.</div>
       </div>
 
       <div class="sec-lbl">근무 설정</div>
@@ -760,11 +755,30 @@
     } catch {}
 
     function saveState() {
-      localStorage.setItem(MAIN_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(MAIN_KEY, JSON.stringify(state));
+        return true;
+      } catch {
+        // 이미지 용량이 큰 경우 이전 커스텀 이미지를 줄여 재시도
+        try {
+          if (state.customChars.length > 1) {
+            state.customChars = state.customChars.slice(-1);
+            localStorage.setItem(MAIN_KEY, JSON.stringify(state));
+            return true;
+          }
+        } catch {}
+        return false;
+      }
     }
 
     function applyAppearance() {
       document.body.classList.toggle("dark", !!state.dark);
+      const darkBtn = document.getElementById("settingsDarkModeBtn");
+      if (darkBtn) {
+        darkBtn.classList.toggle("primary", !!state.dark);
+        darkBtn.textContent = state.dark ? "다크 모드 켜짐" : "다크 모드";
+      }
+
       const base = THEMES[state.theme] || THEMES.sage;
       const root = document.documentElement.style;
       if (!state.dark) {
@@ -842,19 +856,45 @@
       }
     }
 
-    function applyDecorPhotoInputAndReturnHome() {
-      const val = document.getElementById("decorPhotoUrl").value.trim();
-      if (val) {
-        const isImg = /^https?:\/\//i.test(val) || val.startsWith("data:image/") || val.startsWith("../");
-        const id = "custom_" + Date.now().toString(36);
-        state.customChars.push({ id, label: val.slice(0, 8), kind: isImg ? "image" : "emoji", val });
-        state.charId = id;
-        document.getElementById("decorPhotoUrl").value = "";
-      }
-      state.decorOpen = false;
+    function compressImageFile(file, maxSize = 240) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("파일 읽기 실패"));
+        reader.onload = () => {
+          const dataUrl = String(reader.result || "");
+          const img = new Image();
+          img.onerror = () => resolve(dataUrl);
+          img.onload = () => {
+            const w = img.naturalWidth || img.width || 1;
+            const h = img.naturalHeight || img.height || 1;
+            const scale = Math.min(1, maxSize / Math.max(w, h));
+            const tw = Math.max(1, Math.round(w * scale));
+            const th = Math.max(1, Math.round(h * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = tw;
+            canvas.height = th;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) { resolve(dataUrl); return; }
+            ctx.drawImage(img, 0, 0, tw, th);
+            resolve(canvas.toDataURL("image/webp", 0.85) || canvas.toDataURL("image/png"));
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function applyCustomCharacterInput(rawVal) {
+      const val = String(rawVal || "").trim();
+      if (!val) return;
+      const isImg = /^https?:\/\//i.test(val) || val.startsWith("data:image/") || val.startsWith("../");
+      const id = "custom_" + Date.now().toString(36);
+      state.customChars = [...state.customChars.slice(-3), { id, label: val.slice(0, 8), kind: isImg ? "image" : "emoji", val }];
+      state.charId = id;
       saveState();
       applyAppearance();
-      switchView("home", { decorOpen: false });
+      renderSettingsUI();
+      document.getElementById("decorStatusMsg").textContent = "바로 적용되었습니다.";
     }
 
     function getBaseNetSalary(baseSalary, mode) {
@@ -1139,7 +1179,6 @@
 
     function renderDecorUI() {
       document.getElementById("fontSelect").value = state.font || "system";
-      document.getElementById("decorDarkToggle").classList.toggle("on", !!state.dark);
       document.getElementById("themeGrid").innerHTML = Object.entries(THEMES).map(([key, th]) => `
         <button type="button" class="theme-card ${state.theme === key ? "active" : ""}" data-theme="${key}">
           <div class="swatches">
@@ -1248,10 +1287,16 @@
       switchView("settings", { decorOpen: true });
     });
 
-    // 설정 화면의 '캐릭터 / 사진' 옆 '꾸미기' 버튼
+    // 설정 화면 '캐릭터 / 사진' 옆 '꾸미기' 및 '다크 모드' 버튼
     document.getElementById("openDecorPanelBtn").addEventListener("click", () => {
       setDecorPanelOpen(!state.decorOpen);
       saveState();
+    });
+    document.getElementById("settingsDarkModeBtn").addEventListener("click", () => {
+      state.dark = !state.dark;
+      saveState();
+      applyAppearance();
+      if (state.decorOpen) renderDecorUI();
     });
 
     document.querySelectorAll(".inner-tab").forEach(tab => {
@@ -1429,10 +1474,12 @@
       tickClockAndMoney();
     });
 
-    // 꾸미기
+    // 꾸미기 (즉시 자동 적용)
     document.getElementById("fontSelect").addEventListener("change", (e) => {
       state.font = e.target.value;
-      saveState(); applyAppearance();
+      saveState();
+      applyAppearance();
+      document.getElementById("decorStatusMsg").textContent = "글꼴이 바로 적용되었습니다.";
     });
     document.getElementById("ttfUploadInput").addEventListener("change", (e) => {
       const f = e.target.files[0];
@@ -1445,20 +1492,22 @@
           document.documentElement.style.setProperty("--font", '"CustomUploadedFont", sans-serif');
           state.font = "uploaded";
           saveState();
+          document.getElementById("decorStatusMsg").textContent = `${f.name} 글꼴이 적용되었습니다.`;
         });
       };
       r.readAsDataURL(f);
-    });
-    document.getElementById("decorDarkToggle").addEventListener("click", () => {
-      state.dark = !state.dark;
-      saveState(); applyAppearance(); renderDecorUI();
+      e.target.value = "";
     });
     document.getElementById("themeGrid").addEventListener("click", (e) => {
       const card = e.target.closest(".theme-card[data-theme]");
       if (!card) return;
       state.theme = card.dataset.theme;
       state.customColors = {};
-      saveState(); applyAppearance(); renderDecorUI();
+      state.dark = false;
+      saveState();
+      applyAppearance();
+      renderDecorUI();
+      document.getElementById("decorStatusMsg").textContent = "테마가 바로 적용되었습니다.";
     });
     document.getElementById("colorTargetTabs").addEventListener("click", (e) => {
       const b = e.target.closest(".chip-btn[data-ctarget]");
@@ -1469,36 +1518,60 @@
     document.getElementById("paletteGrid").addEventListener("click", (e) => {
       const dot = e.target.closest(".color-dot[data-hex]");
       if (!dot) return;
-      state.customColors[state.colorTarget || "accent"] = dot.dataset.hex;
-      saveState(); applyAppearance();
+      const targetKey = state.colorTarget || "accent";
+      state.customColors = { ...state.customColors, [targetKey]: dot.dataset.hex };
+      if (targetKey !== "accent") state.dark = false;
+      saveState();
+      applyAppearance();
+      document.getElementById("decorStatusMsg").textContent = "색상이 바로 적용되었습니다.";
     });
-    document.getElementById("decorPhotoFile").addEventListener("change", (e) => {
+    document.getElementById("decorPhotoFile").addEventListener("change", async (e) => {
       const f = e.target.files[0];
       if (!f) return;
-      const r = new FileReader();
-      r.onload = () => {
+      try {
+        const compressed = await compressImageFile(f, 240);
         const id = "img_" + Date.now().toString(36);
-        state.customChars.push({ id, label: f.name.slice(0, 8), kind: "image", val: String(r.result || "") });
+        state.customChars = [...state.customChars.slice(-3), { id, label: f.name.slice(0, 8), kind: "image", val: compressed }];
         state.charId = id;
-        saveState(); applyAppearance(); renderSettingsUI();
-        switchView("home", { decorOpen: false });
-      };
-      r.readAsDataURL(f);
+        const saved = saveState();
+        applyAppearance();
+        renderSettingsUI();
+        document.getElementById("decorStatusMsg").textContent = saved
+          ? "사진이 바로 적용되었습니다."
+          : "사진이 적용되었습니다. (용량이 커서 일부 저장이 제한될 수 있습니다.)";
+      } catch {
+        document.getElementById("decorStatusMsg").textContent = "사진을 불러오지 못했습니다. 다른 파일로 시도해 주세요.";
+      } finally {
+        e.target.value = "";
+      }
     });
-    document.getElementById("decorApplyHomeBtn").addEventListener("click", applyDecorPhotoInputAndReturnHome);
-    document.getElementById("decorApplyCloseBtn").addEventListener("click", applyDecorPhotoInputAndReturnHome);
+    document.getElementById("decorPhotoUrl").addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      if (!val) return;
+      applyCustomCharacterInput(val);
+    });
+    document.getElementById("decorPhotoUrl").addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyCustomCharacterInput(e.target.value);
+      }
+    });
 
     // 설정
     document.getElementById("charGrid").addEventListener("click", (e) => {
       const item = e.target.closest(".char-item[data-cid]");
       if (!item) return;
       state.charId = item.dataset.cid;
-      saveState(); applyAppearance(); renderSettingsUI();
-      switchView("home", { decorOpen: false });
+      saveState();
+      applyAppearance();
+      renderSettingsUI();
     });
     document.getElementById("animToggle").addEventListener("click", () => {
       state.animateChar = !state.animateChar;
-      saveState(); applyAppearance(); renderSettingsUI();
+      saveState();
+      applyAppearance();
+      renderSettingsUI();
     });
     document.getElementById("setSalary").addEventListener("input", (e) => {
       const raw = parseCommaNum(e.target.value);
