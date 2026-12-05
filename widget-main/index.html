@@ -284,20 +284,6 @@
     .sec-lbl { font-size: 13px; font-weight: 800; color: var(--muted); margin: 14px 0 8px; }
     .sec-lbl:first-child { margin-top: 0; }
     .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .account-picker-wrap {
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      gap: 8px;
-      flex: 1 1 260px;
-      min-width: 0;
-    }
-    .account-detail-pill {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      white-space: nowrap;
-    }
     .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
     .toggle-pill {
       width: 46px; height: 26px; border-radius: 999px; background: var(--line);
@@ -500,10 +486,7 @@
           <div class="sub-box" style="margin-bottom:10px;">
             <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:8px;">빠른 가계부 기록</div>
             <div class="row-flex" style="margin-bottom:8px;">
-              <div class="account-picker-wrap">
-                <select id="qTxAccount" style="flex:1;min-width:155px;" title=""></select>
-                <span class="account-detail-pill" id="qTxDetailBadge"></span>
-              </div>
+              <select id="qTxAccount" style="flex:1;min-width:165px;"></select>
               <select id="qTxType">
                 <option value="expense">지출</option>
                 <option value="income">수입</option>
@@ -877,66 +860,42 @@
       return parts.length > 1 ? parts[parts.length - 1] : raw;
     }
 
-    function syncAccountDetailView() {
-      const sel = document.getElementById("qTxAccount");
-      const badge = document.getElementById("qTxDetailBadge");
-      const chosen = sel.options[sel.selectedIndex];
-      const detail = chosen?.dataset.detail || chosen?.textContent || "";
-      sel.title = detail;
-      badge.textContent = detail;
-    }
-
     function renderAccountSelect() {
       const { accounts, cards } = getLedgerData();
       const sel = document.getElementById("qTxAccount");
       const prevVal = sel.value;
       const options = [];
 
-      // 통장: 구분 · 은행 · 별칭(없으면 계좌명, 그것도 없으면 계좌번호 뒷자리)
+      // 통장: 구분 · 은행 · 별칭(없으면 계좌명, 없으면 계좌번호 뒷자리) — 빈 항목은 생략
       accounts.forEach((a, i) => {
         const id = String(a.id || `acc_${i}`);
         const alias = String(a.alias || "").trim();
         const acctName = String(a.accountName || "").trim();
-        const rawAcctNum = String(a.accountNumber || "").trim();
-        const tailNum = extractAcctTail(rawAcctNum);
+        const tailNum = extractAcctTail(a.accountNumber);
         const bank = String(a.bank || "").trim();
         const n = String(a.name || "").trim();
         const inferredTitle = acctName || (n && !/^[0-9-]{6,}$/.test(n) && n !== alias ? n : "");
 
-        const nickOrTail = alias || inferredTitle || tailNum || `계좌 ${i + 1}`;
-        const parts = ["통장", bank, nickOrTail].filter(Boolean);
-        const label = parts.join(" · ");
-        const detail = ["통장", bank, alias || inferredTitle || "", tailNum && !alias ? tailNum : ""].filter(Boolean).join(" · ");
-        options.push({ value: id, label, detail });
+        const idPart = alias || inferredTitle || tailNum;
+        const label = ["통장", bank, idPart].filter(Boolean).join(" · ");
+        options.push({ value: id, label });
       });
 
-      // 카드: 구분 · 카드사 · 카드명 (별칭)
+      // 카드: 구분 · 카드사 · 카드명 (별칭) — 빈 항목은 생략
       cards.forEach((c, i) => {
         const id = String(c.id || `card_${i}`);
         const alias = String(c.alias || c.nickname || "").trim();
         const cname = String(c.name || c.cardName || "").trim();
         const issuer = String(c.issuer || c.company || c.cardCompany || "").trim();
-        const baseCardName = cname || `카드 ${i + 1}`;
-        const cardWithAlias = alias ? `${baseCardName} (${alias})` : baseCardName;
-        const parts = ["카드", issuer, cardWithAlias].filter(Boolean);
-        const label = parts.join(" · ");
-        options.push({ value: id, label, detail: label });
+        const cardPart = cname ? (alias ? `${cname} (${alias})` : cname) : alias;
+        const label = ["카드", issuer, cardPart].filter(Boolean).join(" · ");
+        options.push({ value: id, label });
       });
 
-      // 기타: 구분 · 카드값
-      options.push({
-        value: "card_bill",
-        label: "기타 · 카드값",
-        detail: "기타 · 카드값"
-      });
-
-      sel.innerHTML = options
-        .map(o => `<option value="${o.value}" data-detail="${o.detail.replace(/"/g, "&quot;")}">${o.label}</option>`)
-        .join("");
+      sel.innerHTML = options.map(o => `<option value="${o.value}">${o.label}</option>`).join("");
 
       if (prevVal && options.some(o => o.value === prevVal)) sel.value = prevVal;
       else if (options.length) sel.value = options[0].value;
-      syncAccountDetailView();
     }
 
     function countWorkdaysRemaining(targetAmount, dailyEst) {
@@ -1372,9 +1331,6 @@
     });
 
     // 가계부 빠른 기록
-    document.getElementById("qTxAccount").addEventListener("change", () => {
-      syncAccountDetailView();
-    });
     const qTxAmt = document.getElementById("qTxAmount");
     qTxAmt.addEventListener("input", () => formatCommaInput(qTxAmt));
     document.getElementById("qTxSaveBtn").addEventListener("click", () => {
