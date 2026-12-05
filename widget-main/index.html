@@ -332,6 +332,7 @@
     .char-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     @media (max-width: 480px) { .char-grid { grid-template-columns: repeat(2, 1fr); } }
     .char-item {
+      position: relative;
       border: 1px solid var(--line);
       background: var(--sub);
       border-radius: 12px;
@@ -342,6 +343,31 @@
       font-weight: 700;
     }
     .char-item.active { border: 2px solid var(--accent); }
+    .char-del-btn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--warn);
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      z-index: 2;
+    }
+    .char-del-btn:hover {
+      background: var(--warn);
+      color: #ffffff;
+      border-color: var(--warn);
+    }
     .char-thumb { height: 56px; display: flex; align-items: center; justify-content: center; font-size: 28px; overflow: visible; margin-bottom: 4px; }
     .char-thumb img { max-height: 56px; max-width: 100%; width: auto; height: auto; object-fit: contain; border-radius: 0; }
 
@@ -759,7 +785,6 @@
         localStorage.setItem(MAIN_KEY, JSON.stringify(state));
         return true;
       } catch {
-        // 이미지 용량이 큰 경우 이전 커스텀 이미지를 줄여 재시도
         try {
           if (state.customChars.length > 1) {
             state.customChars = state.customChars.slice(-1);
@@ -889,12 +914,24 @@
       if (!val) return;
       const isImg = /^https?:\/\//i.test(val) || val.startsWith("data:image/") || val.startsWith("../");
       const id = "custom_" + Date.now().toString(36);
-      state.customChars = [...state.customChars.slice(-3), { id, label: val.slice(0, 8), kind: isImg ? "image" : "emoji", val }];
+      state.customChars = [...state.customChars.slice(-7), { id, label: val.slice(0, 8), kind: isImg ? "image" : "emoji", val }];
       state.charId = id;
       saveState();
       applyAppearance();
       renderSettingsUI();
       document.getElementById("decorStatusMsg").textContent = "바로 적용되었습니다.";
+    }
+
+    function deleteCustomChar(charId) {
+      const nextCustom = state.customChars.filter(c => c.id !== charId);
+      if (nextCustom.length === state.customChars.length) return;
+      state.customChars = nextCustom;
+      if (state.charId === charId) {
+        state.charId = CHAR_PRESETS[0].id;
+      }
+      saveState();
+      applyAppearance();
+      renderSettingsUI();
     }
 
     function getBaseNetSalary(baseSalary, mode) {
@@ -1229,13 +1266,18 @@
 
     function renderSettingsUI() {
       const s = state.settings;
+      const customIds = new Set(state.customChars.map(c => c.id));
       const allChars = [...CHAR_PRESETS, ...state.customChars];
-      document.getElementById("charGrid").innerHTML = allChars.map(c => `
-        <div class="char-item ${state.charId === c.id ? "active" : ""}" data-cid="${c.id}">
-          <div class="char-thumb">${c.kind === "image" ? `<img src="${c.val}" alt="${c.label}" />` : c.val}</div>
-          <div>${c.label}</div>
-        </div>
-      `).join("");
+      document.getElementById("charGrid").innerHTML = allChars.map(c => {
+        const isCustom = customIds.has(c.id);
+        return `
+          <div class="char-item ${state.charId === c.id ? "active" : ""}" data-cid="${c.id}">
+            ${isCustom ? `<button type="button" class="char-del-btn" data-del-char="${c.id}" title="삭제" aria-label="${c.label} 삭제">×</button>` : ""}
+            <div class="char-thumb">${c.kind === "image" ? `<img src="${c.val}" alt="${c.label}" />` : c.val}</div>
+            <div>${c.label}</div>
+          </div>
+        `;
+      }).join("");
       document.getElementById("animToggle").classList.toggle("on", !!state.animateChar);
       document.getElementById("setSalary").value = Number(s.salary || 0).toLocaleString("ko-KR");
       document.getElementById("setPayday").value = s.payday ?? 5;
@@ -1531,7 +1573,7 @@
       try {
         const compressed = await compressImageFile(f, 240);
         const id = "img_" + Date.now().toString(36);
-        state.customChars = [...state.customChars.slice(-3), { id, label: f.name.slice(0, 8), kind: "image", val: compressed }];
+        state.customChars = [...state.customChars.slice(-7), { id, label: f.name.slice(0, 8), kind: "image", val: compressed }];
         state.charId = id;
         const saved = saveState();
         applyAppearance();
@@ -1560,6 +1602,12 @@
 
     // 설정
     document.getElementById("charGrid").addEventListener("click", (e) => {
+      const delBtn = e.target.closest(".char-del-btn[data-del-char]");
+      if (delBtn) {
+        e.stopPropagation();
+        deleteCustomChar(delBtn.dataset.delChar);
+        return;
+      }
       const item = e.target.closest(".char-item[data-cid]");
       if (!item) return;
       state.charId = item.dataset.cid;
