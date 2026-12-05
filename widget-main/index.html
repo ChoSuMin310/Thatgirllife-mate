@@ -37,7 +37,7 @@
       color: var(--ink);
       transition: background .2s ease, color .2s ease;
     }
-    .app { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .app { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 
     .top-nav {
       display: flex;
@@ -242,7 +242,7 @@
     .day-btn.selected { background: var(--accent); color: var(--accent-ink); font-weight: 800; }
     .day-btn.marked { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .chip-btn {
       border: 1px solid var(--line);
       background: var(--sub);
@@ -261,8 +261,8 @@
       background: var(--sub);
       color: var(--ink);
       border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 13px;
+      padding: 7px 9px;
+      font-size: 12.5px;
     }
     .btn {
       border: 1px solid var(--line);
@@ -363,11 +363,7 @@
       padding: 0;
       z-index: 2;
     }
-    .char-del-btn:hover {
-      background: var(--warn);
-      color: #ffffff;
-      border-color: var(--warn);
-    }
+    .char-del-btn:hover { background: var(--warn); color: #fff; border-color: var(--warn); }
     .char-thumb { height: 56px; display: flex; align-items: center; justify-content: center; font-size: 28px; overflow: visible; margin-bottom: 4px; }
     .char-thumb img { max-height: 56px; max-width: 100%; width: auto; height: auto; object-fit: contain; border-radius: 0; }
 
@@ -375,6 +371,40 @@
     @media (max-width: 480px) { .field-grid { grid-template-columns: 1fr; } }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
     .field input, .field select { width: 100%; }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--sub);
+    }
+    table.work-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 560px;
+    }
+    table.work-tbl th, table.work-tbl td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    table.work-tbl th {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--muted);
+      background: var(--card);
+    }
+    table.work-tbl tr:last-child td { border-bottom: none; }
+    .num-col { text-align: right !important; font-variant-numeric: tabular-nums; }
+    .net-badge {
+      display: inline-block;
+      font-weight: 800;
+      color: var(--accent);
+    }
 
     .summary-box {
       background: var(--card);
@@ -441,8 +471,8 @@
         </div>
 
         <div class="metrics-grid">
-          <div class="m-item"><div class="k">오늘 번 돈</div><div class="v pos" id="mTodayMoney">₩0</div></div>
-          <div class="m-item"><div class="k">월 누적 예상</div><div class="v" id="mMonthEst">₩0</div></div>
+          <div class="m-item"><div class="k" id="kTodayMoney">오늘 번 돈 (실수령)</div><div class="v pos" id="mTodayMoney">₩0</div></div>
+          <div class="m-item"><div class="k" id="kMonthEst">월 누적 실수령</div><div class="v" id="mMonthEst">₩0</div></div>
           <div class="m-item"><div class="k">통장 잔액</div><div class="v" id="mAccountBal">₩0</div></div>
           <div class="m-item"><div class="k">이번 달 지출</div><div class="v neg" id="mMonthSpend">₩0</div></div>
           <div class="m-item"><div class="k">다음 달 예상 잔고</div><div class="v pos" id="mNextBal">₩0</div></div>
@@ -547,7 +577,7 @@
       </section>
     </main>
 
-    <!-- 2. 설정 화면 (캐릭터 / 사진 옆 꾸미기 + 다크모드 포함) -->
+    <!-- 2. 설정 화면 -->
     <section class="card" id="viewSettings" hidden>
       <div class="sec-head">
         <span class="sec-lbl">캐릭터 / 사진</span>
@@ -562,7 +592,7 @@
         <button type="button" class="toggle-pill" id="animToggle" aria-label="번갈아 움직임"></button>
       </div>
 
-      <!-- 꾸미기 상세 영역 (즉시 자동 적용) -->
+      <!-- 꾸미기 상세 영역 -->
       <div class="sub-box" id="decorPanelBox" style="display:none;margin-top:10px;">
         <div class="sec-lbl" style="margin-top:0;">글꼴</div>
         <div class="row-flex">
@@ -598,49 +628,178 @@
         <div style="font-size:12px;color:var(--muted);margin-top:6px;" id="decorStatusMsg">선택하거나 입력하는 즉시 적용됩니다.</div>
       </div>
 
-      <div class="sec-lbl">근무 설정</div>
-      <div class="field-grid">
-        <div class="field"><label>월급 (원)</label><input type="text" id="setSalary" value="2,299,000" /></div>
-        <div class="field"><label>월급일 (매월)</label><input type="number" id="setPayday" min="1" max="31" value="5" /></div>
-        <div class="field"><label>출근</label><input type="time" id="setStart" value="11:00" /></div>
-        <div class="field"><label>퇴근</label><input type="time" id="setEnd" value="20:00" /></div>
-        <div class="field"><label>점심 시작</label><input type="time" id="setLunchStart" value="12:00" /></div>
-        <div class="field"><label>점심 끝</label><input type="time" id="setLunchEnd" value="13:00" /></div>
-        <div class="field"><label>올해 연차 (일)</label><input type="number" id="setAnnualLeave" min="0" max="60" value="0" /></div>
-        <div class="field">
-          <label>급여 계산 방식</label>
+      <!-- 근무 설정 -->
+      <div class="sec-head" style="margin-top:16px;">
+        <span class="sec-lbl">근무 설정 (실수령 기준 자동 계산)</span>
+        <div class="chips" id="workModeChips">
+          <button type="button" class="chip-btn" data-wmode="monthly">월급제</button>
+          <button type="button" class="chip-btn" data-wmode="gig_multi">알바·일용직 누적</button>
+        </div>
+      </div>
+
+      <!-- 수당 및 공제 버튼 바 -->
+      <div class="sub-box" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <b style="font-size:12.5px;">수당 및 실수령 공제 조건</b>
+          <div class="chips">
+            <button type="button" class="chip-btn" id="btnWeeklyAllowance">주휴수당</button>
+            <button type="button" class="chip-btn" id="btnHolidayPay">연휴 수당</button>
+          </div>
+        </div>
+        <div class="row-flex" style="font-size:12px;color:var(--muted);">
+          <span>기본 공제:</span>
           <select id="setPayMode">
-            <option value="ins4">4대보험 공제 예상</option>
-            <option value="tax33">3.3% 공제 예상</option>
-            <option value="gross">세전 기준</option>
+            <option value="ins4">4대보험 공제(실수령)</option>
+            <option value="tax33">3.3% 공제(실수령)</option>
+            <option value="daily_worker">일용직 세액 공제(실수령)</option>
+            <option value="gross">공제 없음(세전)</option>
           </select>
+          <span>· 모든 누적/잔고는 세금·보험 제하고 실제 들어올 금액 기준</span>
         </div>
       </div>
 
-      <div class="sub-box" style="margin-top:10px;">
-        <div class="switch-row" style="padding:0;">
-          <div>
-            <div style="font-size:13px;font-weight:800;">30일 / 31일 급여 차감 설정</div>
-            <div style="font-size:12px;color:var(--muted);">해당 월의 일수(30일 또는 31일)에 맞춰 차감 금액을 적용합니다.</div>
-          </div>
-          <button type="button" class="toggle-pill" id="day3031Toggle" aria-label="30일/31일 급여 차감 설정"></button>
+      <!-- [A] 월급제 설정 영역 -->
+      <div id="monthlyModeBox">
+        <div class="field-grid">
+          <div class="field"><label>월급 (원)</label><input type="text" id="setSalary" value="2,299,000" /></div>
+          <div class="field"><label>월급일 (매월)</label><input type="number" id="setPayday" min="1" max="31" value="5" /></div>
+          <div class="field"><label>출근</label><input type="time" id="setStart" value="11:00" /></div>
+          <div class="field"><label>퇴근</label><input type="time" id="setEnd" value="20:00" /></div>
+          <div class="field"><label>점심 시작</label><input type="time" id="setLunchStart" value="12:00" /></div>
+          <div class="field"><label>점심 끝</label><input type="time" id="setLunchEnd" value="13:00" /></div>
+          <div class="field"><label>올해 연차 (일)</label><input type="number" id="setAnnualLeave" min="0" max="60" value="0" /></div>
+          <div class="field"><label>근무 종료일 (선택)</label><input type="date" id="setEndDate" /></div>
         </div>
-        <div id="day3031AmountRow" style="display:none;margin-top:10px;">
-          <div class="field-grid">
-            <div class="field">
-              <label>30일 차감 금액 (원)</label>
-              <input type="text" id="setDay30Deduction" inputmode="numeric" placeholder="예: 71,896" />
+
+        <div class="sub-box" style="margin-top:10px;">
+          <div class="switch-row" style="padding:0;">
+            <div>
+              <div style="font-size:13px;font-weight:800;">30일 / 31일 급여 차감 설정</div>
+              <div style="font-size:12px;color:var(--muted);">해당 월의 일수(30일 또는 31일)에 맞춰 차감 금액을 적용합니다.</div>
             </div>
-            <div class="field">
-              <label>31일 차감 금액 (원)</label>
-              <input type="text" id="setDay31Deduction" inputmode="numeric" placeholder="예: 69,577" />
+            <button type="button" class="toggle-pill" id="day3031Toggle" aria-label="30일/31일 급여 차감 설정"></button>
+          </div>
+          <div id="day3031AmountRow" style="display:none;margin-top:10px;">
+            <div class="field-grid">
+              <div class="field">
+                <label>30일 차감 금액 (원)</label>
+                <input type="text" id="setDay30Deduction" inputmode="numeric" placeholder="예: 71,896" />
+              </div>
+              <div class="field">
+                <label>31일 차감 금액 (원)</label>
+                <input type="text" id="setDay31Deduction" inputmode="numeric" placeholder="예: 69,577" />
+              </div>
             </div>
           </div>
         </div>
+
+        <div class="sec-lbl">근무 요일</div>
+        <div class="chips" id="workdaysChips"></div>
       </div>
 
-      <div class="sec-lbl">근무 요일</div>
-      <div class="chips" id="workdaysChips"></div>
+      <!-- [B] 알바·일용직·복수 근무지 누적 설정 영역 (표 A · 표 B · 표 C) -->
+      <div id="gigModeBox" style="display:none;">
+        <!-- 표 A: 근무지 관리 표 -->
+        <div class="sec-head">
+          <span class="sec-lbl">표 A. 근무지 / 알바 업체 관리 (실수령 단가 자동 계산)</span>
+        </div>
+        <div class="sub-box" style="margin-bottom:8px;">
+          <div class="row-flex" style="margin-bottom:8px;">
+            <input type="text" id="wpNameInput" placeholder="업장명 (예: OO카페, 물류)" style="flex:1;min-width:130px;" />
+            <select id="wpPayTypeInput">
+              <option value="hourly">시급제</option>
+              <option value="daily">일당제</option>
+            </select>
+            <input type="text" id="wpRateInput" inputmode="numeric" placeholder="시급/일당 (원)" style="width:110px;text-align:right;" />
+            <input type="time" id="wpStartInput" value="09:00" />
+            <span>~</span>
+            <input type="time" id="wpEndInput" value="14:00" />
+            <input type="number" id="wpBreakInput" min="0" max="360" value="30" title="휴게(분)" style="width:62px;text-align:right;" />
+            <select id="wpTaxInput">
+              <option value="inherit">기본공제</option>
+              <option value="tax33">3.3%</option>
+              <option value="ins4">4대보험</option>
+              <option value="daily_worker">일용직</option>
+              <option value="gross">세전</option>
+            </select>
+            <button type="button" class="btn sm primary" id="wpAddBtn">업장 추가</button>
+          </div>
+          <div class="table-wrap">
+            <table class="work-tbl" id="wpTable">
+              <thead>
+                <tr>
+                  <th>업장명</th>
+                  <th>구분</th>
+                  <th class="num-col">기준단가</th>
+                  <th>시간(휴게)</th>
+                  <th>공제</th>
+                  <th class="num-col">예상 실수령/일</th>
+                  <th>관리</th>
+                </tr>
+              </thead>
+              <tbody id="wpTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 표 B: 요일별 기본 근무 표 -->
+        <div class="sec-head">
+          <span class="sec-lbl">표 B. 요일별 기본 스케줄 (월~일 고정/변동 업장 설정)</span>
+        </div>
+        <div class="table-wrap" style="margin-bottom:10px;">
+          <table class="work-tbl" id="weeklyTable">
+            <thead>
+              <tr>
+                <th>요일</th>
+                <th>기본 근무지</th>
+                <th>출근</th>
+                <th>퇴근</th>
+                <th>휴게(분)</th>
+                <th>연휴가산</th>
+                <th class="num-col">일 실수령</th>
+              </tr>
+            </thead>
+            <tbody id="weeklyTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- 표 C: 월별 근무·일용직 급여 누적 표 -->
+        <div class="sec-head">
+          <span class="sec-lbl">표 C. 월별 근무 · 일용직 급여 누적 표</span>
+          <div class="row-flex">
+            <input type="month" id="gigTargetMonth" />
+            <button type="button" class="btn sm primary" id="gigQuickAddBtn">+ 일용직/단기 추가</button>
+          </div>
+        </div>
+        <div class="sub-box" style="margin-bottom:8px;display:none;" id="gigQuickAddForm">
+          <div class="row-flex">
+            <input type="date" id="gAddDate" />
+            <select id="gAddWp"></select>
+            <input type="time" id="gAddStart" value="09:00" />
+            <span>~</span>
+            <input type="time" id="gAddEnd" value="18:00" />
+            <input type="text" id="gAddRate" inputmode="numeric" placeholder="단가 지정(선택)" style="width:110px;text-align:right;" />
+            <button type="button" class="btn sm primary" id="gAddConfirmBtn">저장</button>
+          </div>
+        </div>
+        <div class="summary-box" id="gigMonthSummary" style="margin:0 0 8px;"></div>
+        <div class="table-wrap">
+          <table class="work-tbl" id="monthlyAccumTable">
+            <thead>
+              <tr>
+                <th>날짜(요일)</th>
+                <th>근무지</th>
+                <th>출~퇴근(실근무)</th>
+                <th>상태</th>
+                <th>연휴</th>
+                <th class="num-col">일 실수령</th>
+                <th class="num-col">월 누적 실수령</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyAccumBody"></tbody>
+          </table>
+        </div>
+      </div>
 
       <div class="sec-lbl">일정 알림</div>
       <div class="chips" id="alarmChips">
@@ -650,7 +809,11 @@
         <button type="button" class="chip-btn" data-alarm="30">30분 전</button>
       </div>
 
-      <div class="sec-lbl">야근 수당</div>
+      <!-- 야근 / 야간 수당 + 연휴 수당 버튼 -->
+      <div class="sec-head">
+        <span class="sec-lbl">야근 / 야간</span>
+        <button type="button" class="chip-btn" id="btnHolidayOvertime">연휴 수당</button>
+      </div>
       <div class="chips" id="otChips">
         <button type="button" class="chip-btn" data-ot="off">꺼두기</button>
         <button type="button" class="chip-btn" data-ot="1">1배</button>
@@ -716,8 +879,41 @@
     };
     const formatKoreanDateWithDow = (d = new Date()) => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW_NAMES[d.getDay()]})`;
 
+    function parseHHMMToMin(hhmm) {
+      const [h, m] = String(hhmm || "00:00").split(":").map(Number);
+      return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+    }
+
+    function applyNetDeduction(grossAmount, mode) {
+      const gross = Math.max(0, Number(grossAmount) || 0);
+      if (gross <= 0) return 0;
+      if (mode === "tax33") return Math.round(gross * (1 - 0.033));
+      if (mode === "ins4") return gross === 2299000 ? 2091940 : Math.round(gross * 0.9099);
+      if (mode === "daily_worker") {
+        // 일용직 근로소득 공제(일 150,000원 비과세 기준) 후 세액 반영
+        const taxable = Math.max(0, gross - 150000);
+        const tax = Math.round(taxable * 0.027);
+        return Math.max(0, Math.round(gross - tax));
+      }
+      return Math.round(gross);
+    }
+
+    function defaultWeeklySchedule() {
+      return {
+        1: { workplaceId: "wp_fixed_mws", startTime: "09:00", endTime: "15:00", breakMin: 30, holidayBonus: false },
+        2: { workplaceId: "wp_fixed_mws", startTime: "09:00", endTime: "15:00", breakMin: 30, holidayBonus: false },
+        3: { workplaceId: "wp_fixed_mws", startTime: "09:00", endTime: "15:00", breakMin: 30, holidayBonus: false },
+        4: { workplaceId: "wp_gig_flex", startTime: "10:00", endTime: "17:00", breakMin: 60, holidayBonus: false },
+        5: { workplaceId: "wp_gig_flex", startTime: "10:00", endTime: "17:00", breakMin: 60, holidayBonus: false },
+        6: { workplaceId: "wp_gig_flex", startTime: "11:00", endTime: "18:00", breakMin: 60, holidayBonus: true },
+        0: { workplaceId: "", startTime: "09:00", endTime: "18:00", breakMin: 60, holidayBonus: true }
+      };
+    }
+
     function defaultState() {
       const t = todayISO();
+      const nextMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1);
+      const defaultMonth = `${nextMonth.getFullYear()}-${pad2(nextMonth.getMonth() + 1)}`;
       return {
         view: "home",
         decorOpen: false,
@@ -731,21 +927,33 @@
         customChars: [],
         animateChar: false,
         settings: {
+          workMode: "monthly", // "monthly" | "gig_multi"
           salary: 2299000,
           payday: 5,
           startTime: "11:00",
           endTime: "20:00",
           lunchStart: "12:00",
           lunchEnd: "13:00",
+          endDate: "",
           workdays: [1, 2, 3, 4, 5],
           annualLeave: 0,
           alarmMin: 10,
           otMult: "off",
+          weeklyAllowance: true,
+          holidayPayEnabled: true,
+          holidayOvertimePay: true,
           day3031Enabled: false,
           day30Deduction: 0,
           day31Deduction: 0,
           payMode: "ins4",
-          autoLaunch: true
+          autoLaunch: true,
+          workplaces: [
+            { id: "wp_fixed_mws", name: "월화수 고정 업장", payType: "hourly", rate: 12000, startTime: "09:00", endTime: "15:00", breakMin: 30, taxMode: "tax33" },
+            { id: "wp_gig_flex", name: "단기/일용직 업장", payType: "hourly", rate: 13500, startTime: "10:00", endTime: "17:00", breakMin: 60, taxMode: "daily_worker" }
+          ],
+          weeklySchedule: defaultWeeklySchedule(),
+          dailyShifts: {},
+          gigTargetMonth: defaultMonth
         },
         calMonth: t.slice(0, 7),
         selectedDate: t,
@@ -764,7 +972,14 @@
         if (!migratedGoals.length && raw.goal && raw.goal.name && Number(raw.goal.amount) > 0) {
           migratedGoals = [{ id: "g1", name: raw.goal.name, amount: Number(raw.goal.amount) }];
         }
-        const mergedSettings = { ...defaultState().settings, ...(raw.settings || {}) };
+        const defS = defaultState().settings;
+        const mergedSettings = {
+          ...defS,
+          ...(raw.settings || {}),
+          workplaces: Array.isArray(raw.settings?.workplaces) && raw.settings.workplaces.length ? raw.settings.workplaces : defS.workplaces,
+          weeklySchedule: { ...defS.weeklySchedule, ...(raw.settings?.weeklySchedule || {}) },
+          dailyShifts: raw.settings?.dailyShifts && typeof raw.settings.dailyShifts === "object" ? raw.settings.dailyShifts : {}
+        };
         state = {
           ...defaultState(),
           ...raw,
@@ -935,10 +1150,7 @@
     }
 
     function getBaseNetSalary(baseSalary, mode) {
-      const base = Number(baseSalary) || 0;
-      if (mode === "tax33") return Math.round(base * (1 - 0.033));
-      if (mode === "ins4") return base === 2299000 ? 2091940 : Math.round(base * 0.9099);
-      return Math.round(base);
+      return applyNetDeduction(baseSalary, mode);
     }
 
     function getMonthDeduction(settings, daysInMonth) {
@@ -954,6 +1166,104 @@
       const daysInMonth = new Date(dateObj.getFullYear(), dateObj.getMonth() + 1, 0).getDate();
       const ded = getMonthDeduction(s, daysInMonth);
       return Math.max(0, baseNet - ded);
+    }
+
+    function findWorkplace(wpId) {
+      return (state.settings.workplaces || []).find(w => w.id === wpId) || null;
+    }
+
+    function computeShiftNetAmount({ payType, rate, startTime, endTime, breakMin, taxMode, isHoliday, holidayBonus }) {
+      const s = state.settings;
+      const sMin = parseHHMMToMin(startTime || "09:00");
+      let eMin = parseHHMMToMin(endTime || "18:00");
+      if (eMin <= sMin) eMin += 1440;
+      const workHours = Math.max(0, (eMin - sMin - (Number(breakMin) || 0)) / 60);
+      const baseGross = payType === "daily" ? (Number(rate) || 0) : workHours * (Number(rate) || 0);
+
+      const applyHol = !!(s.holidayPayEnabled && isHoliday && holidayBonus);
+      const holMult = applyHol ? 1.5 : 1.0;
+
+      const otVal = s.otMult;
+      const otMultNum = otVal === "off" ? 0 : (Number(otVal) || 0);
+      const otHolMult = (applyHol && s.holidayOvertimePay && otMultNum > 0) ? 1.5 : 1.0;
+      const otExtraGross = otMultNum > 0 ? baseGross * 0.15 * otMultNum * otHolMult : 0;
+
+      const grossTotal = baseGross * holMult + otExtraGross;
+      const effectiveTax = (!taxMode || taxMode === "inherit") ? s.payMode : taxMode;
+      const netTotal = applyNetDeduction(grossTotal, effectiveTax);
+
+      return { workHours, netTotal };
+    }
+
+    function getShiftForDate(isoDate) {
+      const s = state.settings;
+      const dt = new Date(`${isoDate}T00:00:00`);
+      const dow = dt.getDay();
+      const wRule = s.weeklySchedule?.[dow] || {};
+      const dShift = s.dailyShifts?.[isoDate] || {};
+      const calInfo = state.calendar?.[isoDate] || {};
+
+      const isOffByCal = calInfo.leaveType === "휴무" || calInfo.leaveType === "연차";
+      const isOffByShift = dShift.status === "off";
+      const wpId = dShift.workplaceId !== undefined ? dShift.workplaceId : wRule.workplaceId;
+      const wp = findWorkplace(wpId);
+
+      const isWorking = !isOffByCal && !isOffByShift && !!wp;
+      const startTime = dShift.startTime || wRule.startTime || wp?.startTime || "09:00";
+      const endTime = dShift.endTime || wRule.endTime || wp?.endTime || "18:00";
+      const breakMin = dShift.breakMin !== undefined ? dShift.breakMin : (wRule.breakMin !== undefined ? wRule.breakMin : (wp?.breakMin ?? 60));
+      const rate = dShift.customRate !== undefined && Number(dShift.customRate) > 0 ? Number(dShift.customRate) : (wp?.rate || 0);
+      const payType = wp?.payType || "hourly";
+      const taxMode = wp?.taxMode || "inherit";
+      const isHoliday = !!(dShift.isHoliday || calInfo.isHoliday);
+      const holidayBonus = !!(wRule.holidayBonus || dShift.holidayBonus);
+
+      const calc = isWorking
+        ? computeShiftNetAmount({ payType, rate, startTime, endTime, breakMin, taxMode, isHoliday, holidayBonus })
+        : { workHours: 0, netTotal: 0 };
+
+      return {
+        isoDate,
+        dow,
+        isWorking,
+        wpId: wp?.id || "",
+        wpName: wp?.name || (isOffByCal || isOffByShift ? (calInfo.leaveType || "휴무") : "미지정/휴무"),
+        payType,
+        rate,
+        startTime,
+        endTime,
+        breakMin,
+        isHoliday,
+        holidayBonus,
+        workHours: calc.workHours,
+        netTotal: calc.netTotal
+      };
+    }
+
+    function computeGigMonthAccum(ymStr) {
+      const [y, m] = String(ymStr || todayISO().slice(0, 7)).split("-").map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      const rows = [];
+      let accumNet = 0;
+      let workDays = 0;
+      let totalHours = 0;
+
+      for (let d = 1; d <= lastDay; d++) {
+        const iso = `${y}-${pad2(m)}-${pad2(d)}`;
+        const info = getShiftForDate(iso);
+        if (info.isWorking) {
+          workDays++;
+          totalHours += info.workHours;
+          accumNet += info.netTotal;
+        }
+        rows.push({ ...info, day: d, accumNet });
+      }
+
+      const weeklyBonusNet = (state.settings.weeklyAllowance && totalHours >= 60)
+        ? applyNetDeduction(Math.round((accumNet / Math.max(1, workDays)) * Math.floor(workDays / 5)), state.settings.payMode)
+        : 0;
+
+      return { rows, workDays, totalHours, baseNetTotal: accumNet, weeklyBonusNet, grandNetTotal: accumNet + weeklyBonusNet };
     }
 
     function getLedgerData() {
@@ -978,10 +1288,12 @@
       const fixedPaid = expList.filter(t => !!t.fixedId && (!t.cardId || cards.find(x => x.id === t.cardId)?.type !== "신용")).reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
       const fixedRem = Math.max(0, nonCardFixed - fixedPaid);
 
-      const salaryEst = getNetMonthlySalary(new Date());
+      const isGig = state.settings.workMode === "gig_multi";
+      const gigCur = computeGigMonthAccum(ym);
+      const salaryEst = isGig ? gigCur.grandNetTotal : getNetMonthlySalary(new Date());
       const nextBal = bankBal - cardScheduled - fixedRem + salaryEst;
 
-      return { accounts, cards, txs, bankBal, monthSpend, nonCardFixed, fixedRem, salaryEst, nextBal };
+      return { accounts, cards, txs, bankBal, monthSpend, nonCardFixed, fixedRem, salaryEst, nextBal, gigCur };
     }
 
     function extractAcctTail(num) {
@@ -1091,57 +1403,111 @@
       const now = new Date();
       const tISO = todayISO();
       const s = state.settings;
-      const dayInfo = state.calendar[tISO] || {};
-      const ltype = dayInfo.leaveType || "";
-      const isWorkday = Array.isArray(s.workdays) ? s.workdays.includes(now.getDay()) : (now.getDay() >= 1 && now.getDay() <= 5);
-      const isOff = !isWorkday || ltype === "연차" || ltype === "휴무";
-
-      const [sh, sm] = (s.startTime || "11:00").split(":").map(Number);
-      const [eh, em] = (s.endTime || "20:00").split(":").map(Number);
-      const startSec = (sh || 11) * 3600 + (sm || 0) * 60;
-      let endSec = (eh || 20) * 3600 + (em || 0) * 60;
-      if (endSec <= startSec) endSec += 86400;
-      const totalSec = Math.max(3600, endSec - startSec);
-      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-
-      let elapsed = 0;
-      if (!isOff) {
-        if (nowSec <= startSec) elapsed = 0;
-        else if (nowSec >= endSec) elapsed = totalSec;
-        else elapsed = nowSec - startSec;
-      }
-
-      const remainSec = isOff ? 0 : Math.max(0, endSec - Math.min(Math.max(nowSec, startSec), endSec));
-      const ratio = isOff ? 0 : Math.min(1, Math.max(0, elapsed / totalSec));
-      const pct = isOff ? 0 : Math.round(ratio * 100);
-
-      document.getElementById("heroSubLabel").textContent = formatKoreanDateWithDow(now);
-      if (isOff) {
-        document.getElementById("heroHeadline").textContent = "오늘은 쉬는 날";
-      } else {
-        document.getElementById("heroHeadline").textContent = `${pad2(Math.floor(remainSec / 3600))}:${pad2(Math.floor((remainSec % 3600) / 60))}:${pad2(remainSec % 60)}`;
-      }
-
-      document.getElementById("startTimeText").textContent = `출근 ${s.startTime}`;
-      document.getElementById("endTimeText").textContent = `${s.endTime} 퇴근`;
-      document.getElementById("progressFill").style.width = `${pct}%`;
-      document.getElementById("progressPct").textContent = `${pct}%`;
-
-      const walkerEl = document.getElementById("heroWalker");
-      const clampedLeftPct = Math.min(88, Math.max(12, ratio * 100));
-      walkerEl.style.left = `${clampedLeftPct}%`;
-
+      const isGig = s.workMode === "gig_multi";
       const fin = getLedgerData();
-      const workDaysPerWeek = (s.workdays || []).length || 5;
-      const monthlyWorkDays = Math.max(1, workDaysPerWeek * 4);
-      const dailyEst = Math.round(fin.salaryEst / monthlyWorkDays);
-      const todayEarned = isOff ? 0 : Math.round(dailyEst * ratio);
 
-      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-      const monthEarned = Math.round(fin.salaryEst * Math.min(1, now.getDate() / daysInMonth));
+      let isOff = false;
+      let startStr = s.startTime || "11:00";
+      let endStr = s.endTime || "20:00";
+      let todayEarned = 0;
+      let dailyEstForGoal = 0;
+      let monthEarnedDisplay = 0;
 
+      if (isGig) {
+        const todayShift = getShiftForDate(tISO);
+        startStr = todayShift.startTime;
+        endStr = todayShift.endTime;
+        isOff = !todayShift.isWorking;
+
+        const [sh, sm] = startStr.split(":").map(Number);
+        const [eh, em] = endStr.split(":").map(Number);
+        const startSec = (sh || 9) * 3600 + (sm || 0) * 60;
+        let endSec = (eh || 18) * 3600 + (em || 0) * 60;
+        if (endSec <= startSec) endSec += 86400;
+        const totalSec = Math.max(3600, endSec - startSec);
+        const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+        let elapsed = 0;
+        if (!isOff) {
+          if (nowSec <= startSec) elapsed = 0;
+          else if (nowSec >= endSec) elapsed = totalSec;
+          else elapsed = nowSec - startSec;
+        }
+        const remainSec = isOff ? 0 : Math.max(0, endSec - Math.min(Math.max(nowSec, startSec), endSec));
+        const ratio = isOff ? 0 : Math.min(1, Math.max(0, elapsed / totalSec));
+        const pct = isOff ? 0 : Math.round(ratio * 100);
+
+        todayEarned = isOff ? 0 : Math.round(todayShift.netTotal * ratio);
+        dailyEstForGoal = Math.max(1, todayShift.netTotal || Math.round(fin.gigCur.grandNetTotal / Math.max(1, fin.gigCur.workDays)));
+
+        const accumUpToToday = fin.gigCur.rows
+          .filter(r => r.isoDate <= tISO && r.isWorking)
+          .reduce((acc, r) => acc + r.netTotal, 0);
+        monthEarnedDisplay = Math.round(accumUpToToday + todayEarned);
+
+        document.getElementById("heroSubLabel").textContent = `${formatKoreanDateWithDow(now)} · ${todayShift.wpName}`;
+        document.getElementById("heroHeadline").textContent = isOff
+          ? "오늘은 쉬는 날"
+          : `${pad2(Math.floor(remainSec / 3600))}:${pad2(Math.floor((remainSec % 3600) / 60))}:${pad2(remainSec % 60)}`;
+        document.getElementById("progressFill").style.width = `${pct}%`;
+        document.getElementById("progressPct").textContent = `${pct}%`;
+        document.getElementById("heroWalker").style.left = `${Math.min(88, Math.max(12, ratio * 100))}%`;
+
+        const minsLeft = Math.ceil(remainSec / 60);
+        document.getElementById("decorPreviewBanner").textContent = `퇴근까지 ${Math.floor(minsLeft / 60)}시간 ${pad2(minsLeft % 60)}분 · ${krw(todayEarned)}`;
+      } else {
+        const dayInfo = state.calendar[tISO] || {};
+        const ltype = dayInfo.leaveType || "";
+        const isWorkday = Array.isArray(s.workdays) ? s.workdays.includes(now.getDay()) : (now.getDay() >= 1 && now.getDay() <= 5);
+        const afterEndDate = !!(s.endDate && tISO > s.endDate);
+        isOff = !isWorkday || ltype === "연차" || ltype === "휴무" || afterEndDate;
+
+        const [sh, sm] = startStr.split(":").map(Number);
+        const [eh, em] = endStr.split(":").map(Number);
+        const startSec = (sh || 11) * 3600 + (sm || 0) * 60;
+        let endSec = (eh || 20) * 3600 + (em || 0) * 60;
+        if (endSec <= startSec) endSec += 86400;
+        const totalSec = Math.max(3600, endSec - startSec);
+        const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+        let elapsed = 0;
+        if (!isOff) {
+          if (nowSec <= startSec) elapsed = 0;
+          else if (nowSec >= endSec) elapsed = totalSec;
+          else elapsed = nowSec - startSec;
+        }
+        const remainSec = isOff ? 0 : Math.max(0, endSec - Math.min(Math.max(nowSec, startSec), endSec));
+        const ratio = isOff ? 0 : Math.min(1, Math.max(0, elapsed / totalSec));
+        const pct = isOff ? 0 : Math.round(ratio * 100);
+
+        document.getElementById("heroSubLabel").textContent = formatKoreanDateWithDow(now);
+        document.getElementById("heroHeadline").textContent = isOff
+          ? "오늘은 쉬는 날"
+          : `${pad2(Math.floor(remainSec / 3600))}:${pad2(Math.floor((remainSec % 3600) / 60))}:${pad2(remainSec % 60)}`;
+        document.getElementById("progressFill").style.width = `${pct}%`;
+        document.getElementById("progressPct").textContent = `${pct}%`;
+        document.getElementById("heroWalker").style.left = `${Math.min(88, Math.max(12, ratio * 100))}%`;
+
+        const workDaysPerWeek = (s.workdays || []).length || 5;
+        const monthlyWorkDays = Math.max(1, workDaysPerWeek * 4);
+        const dailyEst = Math.round(fin.salaryEst / monthlyWorkDays);
+        dailyEstForGoal = dailyEst;
+        todayEarned = isOff ? 0 : Math.round(dailyEst * ratio);
+
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        monthEarnedDisplay = Math.round(fin.salaryEst * Math.min(1, now.getDate() / daysInMonth));
+
+        const minsLeft = Math.ceil(remainSec / 60);
+        document.getElementById("decorPreviewBanner").textContent = `퇴근까지 ${Math.floor(minsLeft / 60)}시간 ${pad2(minsLeft % 60)}분 · ${krw(todayEarned)}`;
+      }
+
+      document.getElementById("startTimeText").textContent = `출근 ${startStr}`;
+      document.getElementById("endTimeText").textContent = `${endStr} 퇴근`;
+
+      document.getElementById("kTodayMoney").textContent = isGig ? "오늘 번 돈 (실수령)" : "오늘 번 돈";
+      document.getElementById("kMonthEst").textContent = isGig ? "당월 누적 실수령" : "월 누적 예상";
       document.getElementById("mTodayMoney").textContent = krw(todayEarned);
-      document.getElementById("mMonthEst").textContent = krw(monthEarned);
+      document.getElementById("mMonthEst").textContent = krw(monthEarnedDisplay);
       document.getElementById("mAccountBal").textContent = krw(fin.bankBal);
       document.getElementById("mMonthSpend").textContent = krw(fin.monthSpend);
       document.getElementById("mNextBal").textContent = krw(fin.nextBal);
@@ -1151,9 +1517,7 @@
       document.getElementById("lFixedSub").textContent = krw(fin.nonCardFixed);
       document.getElementById("lNextBal").textContent = krw(fin.nextBal);
 
-      const minsLeft = Math.ceil(remainSec / 60);
-      document.getElementById("decorPreviewBanner").textContent = `퇴근까지 ${Math.floor(minsLeft / 60)}시간 ${pad2(minsLeft % 60)}분 · ${krw(todayEarned)}`;
-      renderGoals(todayEarned, dailyEst);
+      renderGoals(todayEarned, dailyEstForGoal);
     }
 
     function renderFold() {
@@ -1234,8 +1598,139 @@
       `).join("");
     }
 
+    function taxLabelKo(mode) {
+      if (mode === "tax33") return "3.3%";
+      if (mode === "ins4") return "4대보험";
+      if (mode === "daily_worker") return "일용직";
+      if (mode === "gross") return "세전";
+      return "기본공제";
+    }
+
+    function renderGigTables() {
+      const s = state.settings;
+      const wps = s.workplaces || [];
+
+      // 표 A: 근무지 관리 표
+      document.getElementById("wpTableBody").innerHTML = wps.map(w => {
+        const est = computeShiftNetAmount({
+          payType: w.payType,
+          rate: w.rate,
+          startTime: w.startTime,
+          endTime: w.endTime,
+          breakMin: w.breakMin,
+          taxMode: w.taxMode,
+          isHoliday: false,
+          holidayBonus: false
+        });
+        return `
+          <tr>
+            <td><b>${w.name}</b></td>
+            <td>${w.payType === "daily" ? "일당" : "시급"}</td>
+            <td class="num-col">${krw(w.rate)}</td>
+            <td>${w.startTime}~${w.endTime} (${w.breakMin || 0}분)</td>
+            <td>${taxLabelKo(w.taxMode)}</td>
+            <td class="num-col"><span class="net-badge">${krw(est.netTotal)}</span></td>
+            <td><button type="button" class="nav-btn exit-btn" data-wpdel="${w.id}">삭제</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      // 표 B: 요일별 기본 근무 표 (월~일 순서: 1,2,3,4,5,6,0)
+      const orderDows = [1, 2, 3, 4, 5, 6, 0];
+      const wpOptsHtml = `<option value="">휴무/미지정</option>` + wps.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
+      document.getElementById("weeklyTableBody").innerHTML = orderDows.map(dow => {
+        const rule = s.weeklySchedule[dow] || { workplaceId: "", startTime: "09:00", endTime: "18:00", breakMin: 60, holidayBonus: false };
+        const wp = findWorkplace(rule.workplaceId);
+        const calc = wp
+          ? computeShiftNetAmount({
+              payType: wp.payType,
+              rate: wp.rate,
+              startTime: rule.startTime,
+              endTime: rule.endTime,
+              breakMin: rule.breakMin,
+              taxMode: wp.taxMode,
+              isHoliday: !!(s.holidayPayEnabled && rule.holidayBonus),
+              holidayBonus: !!rule.holidayBonus
+            })
+          : { netTotal: 0 };
+        return `
+          <tr data-wdow="${dow}">
+            <td><b>${DOW_NAMES[dow]}</b></td>
+            <td>
+              <select class="w-wp" style="width:125px;">
+                ${wpOptsHtml.replace(`value="${rule.workplaceId}"`, `value="${rule.workplaceId}" selected`)}
+              </select>
+            </td>
+            <td><input type="time" class="w-start" value="${rule.startTime || "09:00"}" /></td>
+            <td><input type="time" class="w-end" value="${rule.endTime || "18:00"}" /></td>
+            <td><input type="number" class="w-brk" min="0" max="360" value="${rule.breakMin ?? 60}" style="width:56px;text-align:right;" /></td>
+            <td>
+              <button type="button" class="chip-btn w-hol ${rule.holidayBonus ? "on" : ""}">연휴</button>
+            </td>
+            <td class="num-col"><span class="net-badge">${krw(calc.netTotal)}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      // 일용직 빠른 추가 셀렉트
+      const gAddWpSel = document.getElementById("gAddWp");
+      gAddWpSel.innerHTML = wps.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
+      if (!document.getElementById("gAddDate").value) {
+        document.getElementById("gAddDate").value = `${s.gigTargetMonth || todayISO().slice(0, 7)}-05`;
+      }
+
+      // 표 C: 월별 근무·일용직 급여 누적 표
+      const targetYm = document.getElementById("gigTargetMonth").value || s.gigTargetMonth || todayISO().slice(0, 7);
+      s.gigTargetMonth = targetYm;
+      const accum = computeGigMonthAccum(targetYm);
+
+      document.getElementById("gigMonthSummary").innerHTML = `
+        <b>${targetYm} 누적 실수령 급여: <span class="net-badge">${krw(accum.grandNetTotal)}</span></b>
+        · 근무 <b>${accum.workDays}일</b> (총 실근무 <b>${accum.totalHours.toFixed(1)}h</b>)
+        · 기본 누적 <b>${krw(accum.baseNetTotal)}</b> + 주휴수당(실수령) <b>${krw(accum.weeklyBonusNet)}</b>
+      `;
+
+      document.getElementById("monthlyAccumBody").innerHTML = accum.rows.map(r => {
+        const dt = new Date(`${r.isoDate}T00:00:00`);
+        const isOv = !!s.dailyShifts[r.isoDate];
+        return `
+          <tr data-iso-row="${r.isoDate}">
+            <td><b>${r.day}일 (${DOW_NAMES[dt.getDay()]})</b></td>
+            <td>
+              <select class="d-wp" style="width:120px;">
+                ${wpOptsHtml.replace(`value="${r.wpId}"`, `value="${r.wpId}" selected`)}
+              </select>
+            </td>
+            <td>
+              <input type="time" class="d-start" value="${r.startTime}" />~<input type="time" class="d-end" value="${r.endTime}" />
+              <span style="color:var(--muted);margin-left:4px;">(${r.workHours.toFixed(1)}h)</span>
+            </td>
+            <td>
+              <button type="button" class="chip-btn d-status ${r.isWorking ? "on" : ""}">${r.isWorking ? (isOv ? "일용/조정" : "출근") : "휴무"}</button>
+            </td>
+            <td>
+              <button type="button" class="chip-btn d-hol ${r.isHoliday ? "on" : ""}">연휴</button>
+            </td>
+            <td class="num-col"><span class="net-badge">${krw(r.netTotal)}</span></td>
+            <td class="num-col"><b>${krw(r.accumNet)}</b></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
     function updateSettingsSummaryPreview() {
       const s = state.settings;
+      if (s.workMode === "gig_multi") {
+        const targetYm = document.getElementById("gigTargetMonth").value || s.gigTargetMonth || todayISO().slice(0, 7);
+        const accum = computeGigMonthAccum(targetYm);
+        const otLabel = s.otMult === "off" ? "꺼짐" : `${s.otMult}배`;
+        document.getElementById("workCalcSummary").innerHTML = `
+          모드: <b>알바·일용직 누적</b> · ${targetYm} 예상 실수령 합계 <b>${krw(accum.grandNetTotal)}</b> (${accum.workDays}일 근무)<br/>
+          주휴수당 <b>${s.weeklyAllowance ? "적용" : "미적용"}</b> · 연휴수당 <b>${s.holidayPayEnabled ? "적용" : "미적용"}</b> · 야근/야간 <b>${otLabel}</b> (야근연휴 <b>${s.holidayOvertimePay ? "적용" : "미적용"}</b>)
+        `;
+        return;
+      }
+
       const base = parseCommaNum(document.getElementById("setSalary").value) || 0;
       const mode = document.getElementById("setPayMode").value || "ins4";
       const baseNet = getBaseNetSalary(base, mode);
@@ -1252,15 +1747,15 @@
       const hourlyEst = Math.round(net / Math.max(1, workDaysCount * 4 * 8));
       const otVal = s.otMult;
       const otLine = otVal === "off"
-        ? "야근 수당 꺼짐"
-        : `야근 ${otVal}배 적용 시 시간당 <b>${krw(Math.round(hourlyEst * (Number(otVal) || 1)))}</b>`;
+        ? "야근/야간 꺼짐"
+        : `야근/야간 ${otVal}배 적용 시 시간당 <b>${krw(Math.round(hourlyEst * (Number(otVal) || 1)))}</b>`;
       const d3031Line = d3031On
         ? `<br/>이번 달(${daysInMonth}일 기준) 차감 <b>${krw(activeDed)}</b> 반영 (30일 ${krw(d30Amt)} / 31일 ${krw(d31Amt)})`
         : "";
 
       document.getElementById("workCalcSummary").innerHTML = `
-        이번 달 예상 수령액 <b>${krw(net)}</b> · 주 ${workDaysCount}일 기준<br/>
-        → 환산 시급 약 <b>${krw(hourlyEst)}</b> · ${otLine}${d3031Line}
+        이번 달 예상 실수령액 <b>${krw(net)}</b> · 주 ${workDaysCount}일 기준<br/>
+        → 환산 시급 약 <b>${krw(hourlyEst)}</b> · ${otLine} · 주휴 <b>${s.weeklyAllowance ? "ON" : "OFF"}</b> · 연휴 <b>${s.holidayPayEnabled ? "ON" : "OFF"}</b>${d3031Line}
       `;
     }
 
@@ -1279,6 +1774,19 @@
         `;
       }).join("");
       document.getElementById("animToggle").classList.toggle("on", !!state.animateChar);
+
+      // 근무 모드 토글
+      const isGig = s.workMode === "gig_multi";
+      document.querySelectorAll("#workModeChips .chip-btn").forEach(b => b.classList.toggle("on", b.dataset.wmode === s.workMode));
+      document.getElementById("monthlyModeBox").style.display = isGig ? "none" : "block";
+      document.getElementById("gigModeBox").style.display = isGig ? "block" : "none";
+
+      // 수당/공제 버튼 상태
+      document.getElementById("btnWeeklyAllowance").classList.toggle("on", !!s.weeklyAllowance);
+      document.getElementById("btnHolidayPay").classList.toggle("on", !!s.holidayPayEnabled);
+      document.getElementById("btnHolidayOvertime").classList.toggle("on", !!s.holidayOvertimePay);
+      document.getElementById("setPayMode").value = s.payMode || "ins4";
+
       document.getElementById("setSalary").value = Number(s.salary || 0).toLocaleString("ko-KR");
       document.getElementById("setPayday").value = s.payday ?? 5;
       document.getElementById("setStart").value = s.startTime || "11:00";
@@ -1286,7 +1794,7 @@
       document.getElementById("setLunchStart").value = s.lunchStart || "12:00";
       document.getElementById("setLunchEnd").value = s.lunchEnd || "13:00";
       document.getElementById("setAnnualLeave").value = s.annualLeave ?? 0;
-      document.getElementById("setPayMode").value = s.payMode || "ins4";
+      document.getElementById("setEndDate").value = s.endDate || "";
 
       const d3031On = !!s.day3031Enabled;
       document.getElementById("day3031Toggle").classList.toggle("on", d3031On);
@@ -1302,6 +1810,11 @@
       document.querySelectorAll("#alarmChips .chip-btn").forEach(b => b.classList.toggle("on", Number(b.dataset.alarm) === Number(s.alarmMin)));
       document.querySelectorAll("#otChips .chip-btn").forEach(b => b.classList.toggle("on", String(b.dataset.ot) === String(s.otMult)));
 
+      if (isGig) {
+        document.getElementById("gigTargetMonth").value = s.gigTargetMonth || todayISO().slice(0, 7);
+        renderGigTables();
+      }
+
       updateSettingsSummaryPreview();
     }
 
@@ -1313,23 +1826,18 @@
       renderFold();
     });
     document.getElementById("navSettings").addEventListener("click", () => {
-      if (state.view === "settings") {
-        switchView("home", { decorOpen: false });
-      } else {
-        switchView("settings", { decorOpen: false });
-      }
+      if (state.view === "settings") switchView("home", { decorOpen: false });
+      else switchView("settings", { decorOpen: false });
     });
     document.getElementById("navExit").addEventListener("click", () => {
       window.close();
       alert("위젯 탭을 닫으시려면 브라우저 탭 닫기(⌘W)를 눌러 주세요.");
     });
 
-    // 홈 화면 캐릭터/이미지 클릭 -> 설정 화면의 꾸미기 영역으로 이동
     document.getElementById("heroWalker").addEventListener("click", () => {
       switchView("settings", { decorOpen: true });
     });
 
-    // 설정 화면 '캐릭터 / 사진' 옆 '꾸미기' 및 '다크 모드' 버튼
     document.getElementById("openDecorPanelBtn").addEventListener("click", () => {
       setDecorPanelOpen(!state.decorOpen);
       saveState();
@@ -1516,11 +2024,10 @@
       tickClockAndMoney();
     });
 
-    // 꾸미기 (즉시 자동 적용)
+    // 꾸미기
     document.getElementById("fontSelect").addEventListener("change", (e) => {
       state.font = e.target.value;
-      saveState();
-      applyAppearance();
+      saveState(); applyAppearance();
       document.getElementById("decorStatusMsg").textContent = "글꼴이 바로 적용되었습니다.";
     });
     document.getElementById("ttfUploadInput").addEventListener("change", (e) => {
@@ -1546,9 +2053,7 @@
       state.theme = card.dataset.theme;
       state.customColors = {};
       state.dark = false;
-      saveState();
-      applyAppearance();
-      renderDecorUI();
+      saveState(); applyAppearance(); renderDecorUI();
       document.getElementById("decorStatusMsg").textContent = "테마가 바로 적용되었습니다.";
     });
     document.getElementById("colorTargetTabs").addEventListener("click", (e) => {
@@ -1563,8 +2068,7 @@
       const targetKey = state.colorTarget || "accent";
       state.customColors = { ...state.customColors, [targetKey]: dot.dataset.hex };
       if (targetKey !== "accent") state.dark = false;
-      saveState();
-      applyAppearance();
+      saveState(); applyAppearance();
       document.getElementById("decorStatusMsg").textContent = "색상이 바로 적용되었습니다.";
     });
     document.getElementById("decorPhotoFile").addEventListener("change", async (e) => {
@@ -1576,13 +2080,10 @@
         state.customChars = [...state.customChars.slice(-7), { id, label: f.name.slice(0, 8), kind: "image", val: compressed }];
         state.charId = id;
         const saved = saveState();
-        applyAppearance();
-        renderSettingsUI();
-        document.getElementById("decorStatusMsg").textContent = saved
-          ? "사진이 바로 적용되었습니다."
-          : "사진이 적용되었습니다. (용량이 커서 일부 저장이 제한될 수 있습니다.)";
+        applyAppearance(); renderSettingsUI();
+        document.getElementById("decorStatusMsg").textContent = saved ? "사진이 바로 적용되었습니다." : "사진이 적용되었습니다.";
       } catch {
-        document.getElementById("decorStatusMsg").textContent = "사진을 불러오지 못했습니다. 다른 파일로 시도해 주세요.";
+        document.getElementById("decorStatusMsg").textContent = "사진을 불러오지 못했습니다.";
       } finally {
         e.target.value = "";
       }
@@ -1594,39 +2095,184 @@
     });
     document.getElementById("decorPhotoUrl").addEventListener("keydown", (e) => {
       if (e.isComposing) return;
-      if (e.key === "Enter") {
-        e.preventDefault();
-        applyCustomCharacterInput(e.target.value);
-      }
+      if (e.key === "Enter") { e.preventDefault(); applyCustomCharacterInput(e.target.value); }
     });
 
-    // 설정
+    // 설정 이벤트
     document.getElementById("charGrid").addEventListener("click", (e) => {
       const delBtn = e.target.closest(".char-del-btn[data-del-char]");
-      if (delBtn) {
-        e.stopPropagation();
-        deleteCustomChar(delBtn.dataset.delChar);
-        return;
-      }
+      if (delBtn) { e.stopPropagation(); deleteCustomChar(delBtn.dataset.delChar); return; }
       const item = e.target.closest(".char-item[data-cid]");
       if (!item) return;
       state.charId = item.dataset.cid;
-      saveState();
-      applyAppearance();
-      renderSettingsUI();
+      saveState(); applyAppearance(); renderSettingsUI();
     });
     document.getElementById("animToggle").addEventListener("click", () => {
       state.animateChar = !state.animateChar;
-      saveState();
-      applyAppearance();
-      renderSettingsUI();
+      saveState(); applyAppearance(); renderSettingsUI();
     });
+
+    document.getElementById("workModeChips").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip-btn[data-wmode]");
+      if (!btn) return;
+      state.settings.workMode = btn.dataset.wmode;
+      saveState();
+      renderSettingsUI();
+      tickClockAndMoney();
+    });
+
+    document.getElementById("btnWeeklyAllowance").addEventListener("click", () => {
+      state.settings.weeklyAllowance = !state.settings.weeklyAllowance;
+      saveState(); renderSettingsUI(); tickClockAndMoney();
+    });
+    document.getElementById("btnHolidayPay").addEventListener("click", () => {
+      state.settings.holidayPayEnabled = !state.settings.holidayPayEnabled;
+      saveState(); renderSettingsUI(); tickClockAndMoney();
+    });
+    document.getElementById("btnHolidayOvertime").addEventListener("click", () => {
+      state.settings.holidayOvertimePay = !state.settings.holidayOvertimePay;
+      saveState(); renderSettingsUI(); tickClockAndMoney();
+    });
+
+    // 표 A: 업장 추가/삭제
+    const wpRateInput = document.getElementById("wpRateInput");
+    wpRateInput.addEventListener("input", () => formatCommaInput(wpRateInput));
+    document.getElementById("wpAddBtn").addEventListener("click", () => {
+      const name = document.getElementById("wpNameInput").value.trim();
+      const rate = parseCommaNum(wpRateInput.value);
+      if (!name || rate <= 0) return;
+      const wp = {
+        id: "wp_" + Date.now().toString(36),
+        name,
+        payType: document.getElementById("wpPayTypeInput").value || "hourly",
+        rate,
+        startTime: document.getElementById("wpStartInput").value || "09:00",
+        endTime: document.getElementById("wpEndInput").value || "14:00",
+        breakMin: Number(document.getElementById("wpBreakInput").value) || 0,
+        taxMode: document.getElementById("wpTaxInput").value || "inherit"
+      };
+      state.settings.workplaces.push(wp);
+      document.getElementById("wpNameInput").value = "";
+      wpRateInput.value = "";
+      saveState(); renderGigTables(); updateSettingsSummaryPreview(); tickClockAndMoney();
+    });
+    document.getElementById("wpTableBody").addEventListener("click", (e) => {
+      const delBtn = e.target.closest("[data-wpdel]");
+      if (!delBtn) return;
+      const id = delBtn.dataset.wpdel;
+      state.settings.workplaces = state.settings.workplaces.filter(w => w.id !== id);
+      saveState(); renderGigTables(); updateSettingsSummaryPreview(); tickClockAndMoney();
+    });
+
+    // 표 B: 요일별 기본 스케줄 변경
+    document.getElementById("weeklyTableBody").addEventListener("change", (e) => {
+      const tr = e.target.closest("tr[data-wdow]");
+      if (!tr) return;
+      const dow = Number(tr.dataset.wdow);
+      state.settings.weeklySchedule[dow] = {
+        workplaceId: tr.querySelector(".w-wp").value,
+        startTime: tr.querySelector(".w-start").value || "09:00",
+        endTime: tr.querySelector(".w-end").value || "18:00",
+        breakMin: Number(tr.querySelector(".w-brk").value) || 0,
+        holidayBonus: tr.querySelector(".w-hol").classList.contains("on")
+      };
+      saveState(); renderGigTables(); updateSettingsSummaryPreview(); tickClockAndMoney();
+    });
+    document.getElementById("weeklyTableBody").addEventListener("click", (e) => {
+      const holBtn = e.target.closest(".w-hol");
+      if (!holBtn) return;
+      const tr = holBtn.closest("tr[data-wdow]");
+      const dow = Number(tr.dataset.wdow);
+      const cur = state.settings.weeklySchedule[dow] || {};
+      cur.holidayBonus = !cur.holidayBonus;
+      state.settings.weeklySchedule[dow] = cur;
+      saveState(); renderGigTables(); updateSettingsSummaryPreview(); tickClockAndMoney();
+    });
+
+    // 표 C: 월 선택 및 일용직 추가 / 일자별 수정
+    document.getElementById("gigTargetMonth").addEventListener("change", (e) => {
+      state.settings.gigTargetMonth = e.target.value;
+      saveState(); renderGigTables(); updateSettingsSummaryPreview();
+    });
+    document.getElementById("gigQuickAddBtn").addEventListener("click", () => {
+      const box = document.getElementById("gigQuickAddForm");
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    });
+    const gAddRate = document.getElementById("gAddRate");
+    gAddRate.addEventListener("input", () => formatCommaInput(gAddRate));
+    document.getElementById("gAddConfirmBtn").addEventListener("click", () => {
+      const iso = document.getElementById("gAddDate").value;
+      const wpId = document.getElementById("gAddWp").value;
+      if (!iso || !wpId) return;
+      const customR = parseCommaNum(gAddRate.value);
+      state.settings.dailyShifts[iso] = {
+        workplaceId: wpId,
+        startTime: document.getElementById("gAddStart").value || "09:00",
+        endTime: document.getElementById("gAddEnd").value || "18:00",
+        status: "worked",
+        ...(customR > 0 ? { customRate: customR } : {})
+      };
+      if (iso.slice(0, 7) !== state.settings.gigTargetMonth) {
+        state.settings.gigTargetMonth = iso.slice(0, 7);
+        document.getElementById("gigTargetMonth").value = state.settings.gigTargetMonth;
+      }
+      gAddRate.value = "";
+      document.getElementById("gigQuickAddForm").style.display = "none";
+      saveState(); renderGigTables(); updateSettingsSummaryPreview(); tickClockAndMoney();
+    });
+
+    document.getElementById("monthlyAccumBody").addEventListener("change", (e) => {
+      const tr = e.target.closest("tr[data-iso-row]");
+      if (!tr) return;
+      const iso = tr.dataset.isoRow;
+      const prev = state.settings.dailyShifts[iso] || {};
+      state.settings.dailyShifts[iso] = {
+        ...prev,
+        workplaceId: tr.querySelector(".d-wp").value,
+        startTime: tr.querySelector(".d-start").value || "09:00",
+        endTime: tr.querySelector(".d-end").value || "18:00",
+        status: tr.querySelector(".d-status").classList.contains("on") ? "worked" : "off",
+        isHoliday: tr.querySelector(".d-hol").classList.contains("on")
+      };
+      saveState(); renderGigTables(); updateSettingsSummaryPreview(); tickClockAndMoney();
+    });
+    document.getElementById("monthlyAccumBody").addEventListener("click", (e) => {
+      const tr = e.target.closest("tr[data-iso-row]");
+      if (!tr) return;
+      const iso = tr.dataset.isoRow;
+      const curInfo = getShiftForDate(iso);
+      const prev = state.settings.dailyShifts[iso] || {};
+
+      if (e.target.closest(".d-status")) {
+        const nextWorking = !curInfo.isWorking;
+        state.settings.dailyShifts[iso] = {
+          ...prev,
+          workplaceId: prev.workplaceId || curInfo.wpId || (state.settings.workplaces[0]?.id || ""),
+          status: nextWorking ? "worked" : "off"
+        };
+        saveState(); renderGigTables(); updateSettingsSummaryPreview(); tickClockAndMoney();
+      } else if (e.target.closest(".d-hol")) {
+        state.settings.dailyShifts[iso] = {
+          ...prev,
+          workplaceId: prev.workplaceId || curInfo.wpId || (state.settings.workplaces[0]?.id || ""),
+          isHoliday: !curInfo.isHoliday
+        };
+        saveState(); renderGigTables(); updateSettingsSummaryPreview(); tickClockAndMoney();
+      }
+    });
+
     document.getElementById("setSalary").addEventListener("input", (e) => {
       const raw = parseCommaNum(e.target.value);
       e.target.value = raw > 0 ? raw.toLocaleString("ko-KR") : "";
       updateSettingsSummaryPreview();
     });
-    document.getElementById("setPayMode").addEventListener("change", updateSettingsSummaryPreview);
+    document.getElementById("setPayMode").addEventListener("change", () => {
+      state.settings.payMode = document.getElementById("setPayMode").value;
+      saveState();
+      if (state.settings.workMode === "gig_multi") renderGigTables();
+      updateSettingsSummaryPreview();
+      tickClockAndMoney();
+    });
     document.getElementById("day3031Toggle").addEventListener("click", () => {
       const btn = document.getElementById("day3031Toggle");
       const nextOn = !btn.classList.contains("on");
@@ -1661,7 +2307,10 @@
       const b = e.target.closest(".chip-btn[data-ot]");
       if (!b) return;
       state.settings.otMult = b.dataset.ot === "off" ? "off" : Number(b.dataset.ot);
+      saveState();
+      if (state.settings.workMode === "gig_multi") renderGigTables();
       renderSettingsUI();
+      tickClockAndMoney();
     });
     document.getElementById("autoLaunchToggle").addEventListener("click", () => {
       state.settings.autoLaunch = !state.settings.autoLaunch;
@@ -1676,10 +2325,12 @@
       state.settings.lunchStart = document.getElementById("setLunchStart").value || "12:00";
       state.settings.lunchEnd = document.getElementById("setLunchEnd").value || "13:00";
       state.settings.annualLeave = Number(document.getElementById("setAnnualLeave").value) || 0;
+      state.settings.endDate = document.getElementById("setEndDate").value || "";
       state.settings.payMode = document.getElementById("setPayMode").value || "ins4";
       state.settings.day3031Enabled = document.getElementById("day3031Toggle").classList.contains("on");
       state.settings.day30Deduction = parseCommaNum(document.getElementById("setDay30Deduction").value);
       state.settings.day31Deduction = parseCommaNum(document.getElementById("setDay31Deduction").value);
+      state.settings.gigTargetMonth = document.getElementById("gigTargetMonth").value || state.settings.gigTargetMonth;
       saveState(); applyAppearance(); tickClockAndMoney(); switchView("home", { decorOpen: false });
     });
 
