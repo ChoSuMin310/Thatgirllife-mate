@@ -245,7 +245,7 @@
     .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
     .toggle-pill {
       width: 46px; height: 26px; border-radius: 999px; background: var(--line);
-      border: none; position: relative; cursor: pointer; padding: 0;
+      border: none; position: relative; cursor: pointer; padding: 0; flex-shrink: 0;
     }
     .toggle-pill.on { background: var(--accent); }
     .toggle-pill::after {
@@ -451,7 +451,7 @@
           <div class="sub-box" style="margin-bottom:10px;">
             <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:8px;">빠른 가계부 기록</div>
             <div class="row-flex" style="margin-bottom:8px;">
-              <select id="qTxAccount" style="flex:1;min-width:160px;"></select>
+              <select id="qTxAccount" style="flex:1;min-width:160px;" title=""></select>
               <select id="qTxType">
                 <option value="expense">지출</option>
                 <option value="income">수입</option>
@@ -542,6 +542,22 @@
         </div>
       </div>
 
+      <div class="sub-box" style="margin-top:10px;">
+        <div class="switch-row" style="padding:0;">
+          <div>
+            <div style="font-size:13px;font-weight:800;">30일 / 31일 급여 차감 설정</div>
+            <div style="font-size:12px;color:var(--muted);">30일 또는 31일인 달에 급여에서 빠지는 금액을 반영합니다.</div>
+          </div>
+          <button type="button" class="toggle-pill" id="day3031Toggle" aria-label="30일/31일 급여 차감 설정"></button>
+        </div>
+        <div id="day3031AmountRow" style="display:none;margin-top:10px;">
+          <div class="field">
+            <label>30일 / 31일 차감 금액 (원)</label>
+            <input type="text" id="setDay3031Deduction" inputmode="numeric" placeholder="예: 50,000" />
+          </div>
+        </div>
+      </div>
+
       <div class="sec-lbl">근무 요일</div>
       <div class="chips" id="workdaysChips"></div>
 
@@ -555,6 +571,7 @@
 
       <div class="sec-lbl">야근 수당</div>
       <div class="chips" id="otChips">
+        <button type="button" class="chip-btn" data-ot="off">꺼두기</button>
         <button type="button" class="chip-btn" data-ot="1">1배</button>
         <button type="button" class="chip-btn" data-ot="1.5">1.5배</button>
         <button type="button" class="chip-btn" data-ot="2">2배</button>
@@ -639,7 +656,9 @@
           workdays: [1, 2, 3, 4, 5],
           annualLeave: 0,
           alarmMin: 10,
-          otMult: 1,
+          otMult: "off",
+          day3031Enabled: false,
+          day3031Deduction: 0,
           payMode: "ins4",
           autoLaunch: true
         },
@@ -733,12 +752,19 @@
       if (nextView === "settings") renderSettingsUI();
     }
 
-    function getNetMonthlySalary() {
+    function getNetMonthlySalary(dateObj = new Date()) {
       const s = state.settings;
       const base = Number(s.salary) || 0;
-      if (s.payMode === "tax33") return Math.round(base * (1 - 0.033));
-      if (s.payMode === "ins4") return base === 2299000 ? 2091940 : Math.round(base * 0.9099);
-      return Math.round(base);
+      let net = base;
+      if (s.payMode === "tax33") net = Math.round(base * (1 - 0.033));
+      else if (s.payMode === "ins4") net = base === 2299000 ? 2091940 : Math.round(base * 0.9099);
+      else net = Math.round(base);
+
+      const dom = dateObj.getDate();
+      if (s.day3031Enabled && (dom === 30 || dom === 31)) {
+        net = Math.max(0, net - (Number(s.day3031Deduction) || 0));
+      }
+      return net;
     }
 
     function getLedgerData() {
@@ -763,7 +789,7 @@
       const fixedPaid = expList.filter(t => !!t.fixedId && (!t.cardId || cards.find(x => x.id === t.cardId)?.type !== "신용")).reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
       const fixedRem = Math.max(0, nonCardFixed - fixedPaid);
 
-      const salaryEst = getNetMonthlySalary();
+      const salaryEst = getNetMonthlySalary(new Date());
       const nextBal = bankBal - cardScheduled - fixedRem + salaryEst;
 
       return { accounts, cards, txs, bankBal, monthSpend, nonCardFixed, fixedRem, salaryEst, nextBal };
@@ -772,6 +798,12 @@
     function last4Acct(num) {
       const digits = String(num || "").replace(/[^0-9]/g, "");
       return digits.length >= 4 ? `····${digits.slice(-4)}` : "";
+    }
+
+    function syncAccountSelectTooltip() {
+      const sel = document.getElementById("qTxAccount");
+      const chosen = sel.options[sel.selectedIndex];
+      sel.title = chosen?.dataset.detail || chosen?.textContent || "";
     }
 
     function renderAccountSelect() {
@@ -788,13 +820,13 @@
         const digits = String(a.accountNumber || "").replace(/[^0-9]/g, "");
         const n = String(a.name || "").trim();
         const inferredTitle = acctName || (n && !/^[0-9-]{6,}$/.test(n) && n !== alias ? n : "");
-        const baseName = alias || inferredTitle || bank || `통장 ${i + 1}`;
-        const shortLabel = `${baseName} · 통장`;
+        const shortName = alias || inferredTitle || bank || `통장 ${i + 1}`;
+        const shortLabel = `${shortName} · 통장`;
         const detailParts = ["통장", bank, inferredTitle, alias && alias !== inferredTitle ? alias : "", last4Acct(digits)].filter(Boolean);
         options.push({
           value: id,
           shortLabel,
-          menuLabel: detailParts.join(" · ")
+          detailLabel: detailParts.join(" · ")
         });
       });
 
@@ -803,39 +835,30 @@
         const alias = String(c.alias || c.nickname || "").trim();
         const cname = String(c.name || c.cardName || "").trim();
         const issuer = String(c.issuer || c.company || c.cardCompany || "").trim();
-        const shortLabel = `${alias || cname || issuer || "카드"} · 카드`;
+        const shortName = alias || cname || issuer || "카드";
+        const shortLabel = `${shortName} · 카드`;
         const detailParts = ["카드", issuer, cname, alias && alias !== cname ? alias : ""].filter(Boolean);
         options.push({
           value: id,
           shortLabel,
-          menuLabel: detailParts.join(" · ")
+          detailLabel: detailParts.join(" · ")
         });
       });
 
       options.push({
         value: "card_bill",
         shortLabel: "카드값",
-        menuLabel: "카드값 · 결제예정"
+        detailLabel: "카드값 · 결제예정"
       });
 
-      sel.innerHTML = options.map(o => `<option value="${o.value}" data-short="${o.shortLabel}">${o.menuLabel}</option>`).join("");
+      sel.innerHTML = options.map(o => `<option value="${o.value}" data-detail="${o.detailLabel.replace(/"/g, "&quot;")}">${o.shortLabel}</option>`).join("");
 
       if (prevVal && options.some(o => o.value === prevVal)) {
         sel.value = prevVal;
       } else if (options.length) {
         sel.value = options[0].value;
       }
-      syncSelectedAccountShortLabel();
-    }
-
-    function syncSelectedAccountShortLabel() {
-      const sel = document.getElementById("qTxAccount");
-      const chosen = sel.options[sel.selectedIndex];
-      if (!chosen) return;
-      const shortTxt = chosen.dataset.short || chosen.textContent;
-      if (chosen.textContent !== shortTxt) {
-        chosen.textContent = shortTxt;
-      }
+      syncAccountSelectTooltip();
     }
 
     function countWorkdaysRemaining(targetAmount, dailyEst) {
@@ -956,6 +979,7 @@
 
     function renderFold() {
       document.getElementById("collapsibleBody").style.display = state.collapsed ? "none" : "block";
+      document.getElementById("homeTabsCard").style.display = "block";
       document.getElementById("navFold").textContent = state.collapsed ? "펼치기" : "접기";
     }
 
@@ -1034,6 +1058,35 @@
       `).join("");
     }
 
+    function updateSettingsSummaryPreview() {
+      const s = state.settings;
+      const base = parseCommaNum(document.getElementById("setSalary").value) || 0;
+      const mode = document.getElementById("setPayMode").value || "ins4";
+      let net = base;
+      if (mode === "tax33") net = Math.round(base * (1 - 0.033));
+      else if (mode === "ins4") net = base === 2299000 ? 2091940 : Math.round(base * 0.9099);
+      else net = Math.round(base);
+
+      const d3031On = document.getElementById("day3031Toggle").classList.contains("on");
+      const d3031Amt = parseCommaNum(document.getElementById("setDay3031Deduction").value);
+      const day3031Net = d3031On ? Math.max(0, net - d3031Amt) : net;
+
+      const workDaysCount = (s.workdays || []).length || 5;
+      const hourlyEst = Math.round(net / Math.max(1, workDaysCount * 4 * 8));
+      const otVal = s.otMult;
+      const otLine = otVal === "off"
+        ? "야근 수당 꺼짐"
+        : `야근 ${otVal}배 적용 시 시간당 <b>${krw(Math.round(hourlyEst * (Number(otVal) || 1)))}</b>`;
+      const d3031Line = d3031On
+        ? `<br/>30·31일 차감(${krw(d3031Amt)}) 적용 시 예상 수령액 <b>${krw(day3031Net)}</b>`
+        : "";
+
+      document.getElementById("workCalcSummary").innerHTML = `
+        이번 달 예상 수령액 <b>${krw(net)}</b> · 주 ${workDaysCount}일 기준<br/>
+        → 환산 시급 약 <b>${krw(hourlyEst)}</b> · ${otLine}${d3031Line}
+      `;
+    }
+
     function renderSettingsUI() {
       const s = state.settings;
       const allChars = [...CHAR_PRESETS, ...state.customChars];
@@ -1052,6 +1105,12 @@
       document.getElementById("setLunchEnd").value = s.lunchEnd || "13:00";
       document.getElementById("setAnnualLeave").value = s.annualLeave ?? 0;
       document.getElementById("setPayMode").value = s.payMode || "ins4";
+
+      const d3031On = !!s.day3031Enabled;
+      document.getElementById("day3031Toggle").classList.toggle("on", d3031On);
+      document.getElementById("day3031AmountRow").style.display = d3031On ? "block" : "none";
+      document.getElementById("setDay3031Deduction").value = Number(s.day3031Deduction || 0) > 0 ? Number(s.day3031Deduction).toLocaleString("ko-KR") : "";
+
       document.getElementById("autoLaunchToggle").classList.toggle("on", !!s.autoLaunch);
 
       const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
@@ -1059,15 +1118,9 @@
         <button type="button" class="chip-btn ${(s.workdays || []).includes(d) ? "on" : ""}" data-wday="${d}">${dayNames[d]}</button>
       `).join("");
       document.querySelectorAll("#alarmChips .chip-btn").forEach(b => b.classList.toggle("on", Number(b.dataset.alarm) === Number(s.alarmMin)));
-      document.querySelectorAll("#otChips .chip-btn").forEach(b => b.classList.toggle("on", Number(b.dataset.ot) === Number(s.otMult)));
+      document.querySelectorAll("#otChips .chip-btn").forEach(b => b.classList.toggle("on", String(b.dataset.ot) === String(s.otMult)));
 
-      const net = getNetMonthlySalary();
-      const workDaysCount = (s.workdays || []).length || 5;
-      const hourlyEst = Math.round(net / Math.max(1, workDaysCount * 4 * 8));
-      document.getElementById("workCalcSummary").innerHTML = `
-        이번 달 예상 수령액 <b>${krw(net)}</b> · 주 ${workDaysCount}일 기준<br/>
-        → 환산 시급 약 <b>${krw(hourlyEst)}</b> · 야근 ${s.otMult}배 적용 시 시간당 <b>${krw(Math.round(hourlyEst * (Number(s.otMult) || 1)))}</b>
-      `;
+      updateSettingsSummaryPreview();
     }
 
     // 네비게이션
@@ -1230,7 +1283,7 @@
 
     // 가계부 빠른 기록
     document.getElementById("qTxAccount").addEventListener("change", () => {
-      renderAccountSelect();
+      syncAccountSelectTooltip();
     });
     const qTxAmt = document.getElementById("qTxAmount");
     qTxAmt.addEventListener("input", () => formatCommaInput(qTxAmt));
@@ -1347,7 +1400,20 @@
     });
     document.getElementById("setSalary").addEventListener("input", (e) => {
       const raw = parseCommaNum(e.target.value);
-      e.target.value = raw.toLocaleString("ko-KR");
+      e.target.value = raw > 0 ? raw.toLocaleString("ko-KR") : "";
+      updateSettingsSummaryPreview();
+    });
+    document.getElementById("setPayMode").addEventListener("change", updateSettingsSummaryPreview);
+    document.getElementById("day3031Toggle").addEventListener("click", () => {
+      const btn = document.getElementById("day3031Toggle");
+      const nextOn = !btn.classList.contains("on");
+      btn.classList.toggle("on", nextOn);
+      document.getElementById("day3031AmountRow").style.display = nextOn ? "block" : "none";
+      updateSettingsSummaryPreview();
+    });
+    document.getElementById("setDay3031Deduction").addEventListener("input", (e) => {
+      formatCommaInput(e.target);
+      updateSettingsSummaryPreview();
     });
     document.getElementById("workdaysChips").addEventListener("click", (e) => {
       const b = e.target.closest(".chip-btn[data-wday]");
@@ -1367,7 +1433,7 @@
     document.getElementById("otChips").addEventListener("click", (e) => {
       const b = e.target.closest(".chip-btn[data-ot]");
       if (!b) return;
-      state.settings.otMult = Number(b.dataset.ot);
+      state.settings.otMult = b.dataset.ot === "off" ? "off" : Number(b.dataset.ot);
       renderSettingsUI();
     });
     document.getElementById("autoLaunchToggle").addEventListener("click", () => {
@@ -1384,6 +1450,8 @@
       state.settings.lunchEnd = document.getElementById("setLunchEnd").value || "13:00";
       state.settings.annualLeave = Number(document.getElementById("setAnnualLeave").value) || 0;
       state.settings.payMode = document.getElementById("setPayMode").value || "ins4";
+      state.settings.day3031Enabled = document.getElementById("day3031Toggle").classList.contains("on");
+      state.settings.day3031Deduction = parseCommaNum(document.getElementById("setDay3031Deduction").value);
       saveState(); applyAppearance(); tickClockAndMoney(); switchView("home");
     });
 
