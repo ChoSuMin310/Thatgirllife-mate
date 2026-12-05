@@ -280,9 +280,20 @@
       gap: 6px;
     }
     .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn.sm { padding: 4px 10px; font-size: 12px; border-radius: 8px; }
 
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0 8px;
+    }
+    .sec-head:first-child { margin-top: 0; }
     .sec-lbl { font-size: 13px; font-weight: 800; color: var(--muted); margin: 14px 0 8px; }
+    .sec-head .sec-lbl { margin: 0; }
     .sec-lbl:first-child { margin-top: 0; }
+
     .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
     .toggle-pill {
@@ -386,7 +397,7 @@
         </div>
 
         <div class="track-stage">
-          <div class="walker-avatar" id="heroWalker" title="클릭하면 위젯 꾸미기 화면이 열립니다">
+          <div class="walker-avatar" id="heroWalker" title="클릭하면 설정의 꾸미기 화면으로 이동합니다">
             <span id="heroCharEmoji">🐶</span>
             <img id="heroCharImg" alt="캐릭터" style="display:none;" />
           </div>
@@ -508,54 +519,62 @@
       </section>
     </main>
 
-    <!-- 2. 위젯 꾸미기 화면 -->
-    <section class="card" id="viewDecor" hidden>
-      <div class="sec-lbl">글꼴</div>
-      <div class="row-flex">
-        <select id="fontSelect" style="flex:1;">
-          <option value="system">기본 고딕</option>
-          <option value="konkon">콘콘체 (둥근 손글씨)</option>
-          <option value="serif">명조 감성</option>
-        </select>
-        <label class="btn primary" style="cursor:pointer;">TTF 올리기 <input type="file" id="ttfUploadInput" accept=".ttf,.otf,.woff2" hidden /></label>
-      </div>
-
-      <div class="sub-box" style="margin-top:12px;font-size:15px;font-weight:700;" id="decorPreviewBanner">
-        퇴근까지 3시간 00분 · ₩89,286
-      </div>
-
-      <div class="switch-row" style="margin-top:8px;">
-        <span style="font-weight:700;font-size:14px;">다크 모드</span>
-        <button type="button" class="toggle-pill" id="decorDarkToggle" aria-label="다크 모드"></button>
-      </div>
-
-      <div class="sec-lbl">테마</div>
-      <div class="theme-grid" id="themeGrid"></div>
-
-      <div class="sec-lbl">직접 바꾸기</div>
-      <div class="target-tabs" id="colorTargetTabs">
-        <button type="button" class="chip-btn on" data-ctarget="accent">● 포인트</button>
-        <button type="button" class="chip-btn" data-ctarget="card">● 카드</button>
-        <button type="button" class="chip-btn" data-ctarget="bg">● 배경</button>
-        <button type="button" class="chip-btn" data-ctarget="ink">● 글자</button>
-      </div>
-      <div class="palette-grid" id="paletteGrid"></div>
-
-      <div class="sec-lbl">위젯 사진 / 이미지</div>
-      <div class="row-flex">
-        <label class="btn" style="cursor:pointer;">사진 선택 <input type="file" id="decorPhotoFile" accept="image/*" hidden /></label>
-        <input type="text" id="decorPhotoUrl" placeholder="이미지 주소(URL) 또는 이모지" style="flex:1;min-width:150px;" />
-        <button type="button" class="btn primary" id="decorApplyCloseBtn">적용 후 닫기</button>
-      </div>
-    </section>
-
-    <!-- 3. 설정 화면 -->
+    <!-- 2. 설정 화면 (캐릭터 / 사진 옆 꾸미기 포함) -->
     <section class="card" id="viewSettings" hidden>
-      <div class="sec-lbl">캐릭터 / 사진</div>
+      <div class="sec-head">
+        <span class="sec-lbl">캐릭터 / 사진</span>
+        <button type="button" class="btn sm primary" id="openDecorPanelBtn">꾸미기</button>
+      </div>
       <div class="char-grid" id="charGrid"></div>
       <div class="switch-row" style="margin-top:6px;">
         <span style="font-size:13px;color:var(--muted);">번갈아 움직임 효과</span>
         <button type="button" class="toggle-pill" id="animToggle" aria-label="번갈아 움직임"></button>
+      </div>
+
+      <!-- 꾸미기 상세 영역 -->
+      <div class="sub-box" id="decorPanelBox" style="display:none;margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <b style="font-size:13px;">꾸미기</b>
+          <button type="button" class="btn sm primary" id="decorApplyHomeBtn">적용 후 홈으로</button>
+        </div>
+
+        <div class="sec-lbl" style="margin-top:4px;">글꼴</div>
+        <div class="row-flex">
+          <select id="fontSelect" style="flex:1;">
+            <option value="system">기본 고딕</option>
+            <option value="konkon">콘콘체 (둥근 손글씨)</option>
+            <option value="serif">명조 감성</option>
+          </select>
+          <label class="btn primary" style="cursor:pointer;">TTF 올리기 <input type="file" id="ttfUploadInput" accept=".ttf,.otf,.woff2" hidden /></label>
+        </div>
+
+        <div class="sub-box" style="margin-top:10px;font-size:14px;font-weight:700;" id="decorPreviewBanner">
+          퇴근까지 3시간 00분 · ₩89,286
+        </div>
+
+        <div class="switch-row" style="margin-top:6px;">
+          <span style="font-weight:700;font-size:13px;">다크 모드</span>
+          <button type="button" class="toggle-pill" id="decorDarkToggle" aria-label="다크 모드"></button>
+        </div>
+
+        <div class="sec-lbl">테마</div>
+        <div class="theme-grid" id="themeGrid"></div>
+
+        <div class="sec-lbl">직접 바꾸기</div>
+        <div class="target-tabs" id="colorTargetTabs">
+          <button type="button" class="chip-btn on" data-ctarget="accent">● 포인트</button>
+          <button type="button" class="chip-btn" data-ctarget="card">● 카드</button>
+          <button type="button" class="chip-btn" data-ctarget="bg">● 배경</button>
+          <button type="button" class="chip-btn" data-ctarget="ink">● 글자</button>
+        </div>
+        <div class="palette-grid" id="paletteGrid"></div>
+
+        <div class="sec-lbl">위젯 사진 / 이미지</div>
+        <div class="row-flex">
+          <label class="btn" style="cursor:pointer;">사진 선택 <input type="file" id="decorPhotoFile" accept="image/*" hidden /></label>
+          <input type="text" id="decorPhotoUrl" placeholder="이미지 주소(URL) 또는 이모지" style="flex:1;min-width:150px;" />
+          <button type="button" class="btn primary" id="decorApplyCloseBtn">적용 후 홈으로</button>
+        </div>
       </div>
 
       <div class="sec-lbl">근무 설정</div>
@@ -680,6 +699,7 @@
       const t = todayISO();
       return {
         view: "home",
+        decorOpen: false,
         collapsed: false,
         dark: false,
         theme: "sage",
@@ -727,6 +747,8 @@
         state = {
           ...defaultState(),
           ...raw,
+          view: raw.view === "settings" ? "settings" : "home",
+          decorOpen: !!raw.decorOpen,
           settings: mergedSettings,
           customColors: raw.customColors && typeof raw.customColors === "object" ? raw.customColors : {},
           customChars: Array.isArray(raw.customChars) ? raw.customChars : [],
@@ -785,22 +807,54 @@
       }
     }
 
-    function switchView(nextView) {
-      state.view = nextView;
+    function setDecorPanelOpen(open) {
+      state.decorOpen = !!open;
+      const panel = document.getElementById("decorPanelBox");
+      panel.style.display = state.decorOpen ? "block" : "none";
+      if (state.decorOpen) renderDecorUI();
+    }
+
+    function switchView(nextView, options = {}) {
+      const targetView = nextView === "settings" ? "settings" : "home";
+      state.view = targetView;
+      if (typeof options.decorOpen === "boolean") {
+        state.decorOpen = options.decorOpen;
+      } else if (targetView === "home") {
+        state.decorOpen = false;
+      }
       saveState();
+
       const homeEl = document.getElementById("viewHome");
-      const decorEl = document.getElementById("viewDecor");
       const settingsEl = document.getElementById("viewSettings");
 
-      homeEl.hidden = nextView !== "home";
-      homeEl.style.display = nextView === "home" ? "flex" : "none";
-      decorEl.hidden = nextView !== "decor";
-      settingsEl.hidden = nextView !== "settings";
+      homeEl.hidden = targetView !== "home";
+      homeEl.style.display = targetView === "home" ? "flex" : "none";
+      settingsEl.hidden = targetView !== "settings";
 
-      document.getElementById("navHome").classList.toggle("active", nextView === "home");
-      document.getElementById("navSettings").classList.toggle("active", nextView === "settings");
-      if (nextView === "decor") renderDecorUI();
-      if (nextView === "settings") renderSettingsUI();
+      document.getElementById("navHome").classList.toggle("active", targetView === "home");
+      document.getElementById("navSettings").classList.toggle("active", targetView === "settings");
+
+      if (targetView === "settings") {
+        renderSettingsUI();
+        setDecorPanelOpen(state.decorOpen);
+      } else {
+        tickClockAndMoney();
+      }
+    }
+
+    function applyDecorPhotoInputAndReturnHome() {
+      const val = document.getElementById("decorPhotoUrl").value.trim();
+      if (val) {
+        const isImg = /^https?:\/\//i.test(val) || val.startsWith("data:image/") || val.startsWith("../");
+        const id = "custom_" + Date.now().toString(36);
+        state.customChars.push({ id, label: val.slice(0, 8), kind: isImg ? "image" : "emoji", val });
+        state.charId = id;
+        document.getElementById("decorPhotoUrl").value = "";
+      }
+      state.decorOpen = false;
+      saveState();
+      applyAppearance();
+      switchView("home", { decorOpen: false });
     }
 
     function getBaseNetSalary(baseSalary, mode) {
@@ -866,7 +920,6 @@
       const prevVal = sel.value;
       const options = [];
 
-      // 통장: 구분 · 은행 · 별칭(없으면 계좌명, 없으면 계좌번호 뒷자리) — 빈 항목은 생략
       accounts.forEach((a, i) => {
         const id = String(a.id || `acc_${i}`);
         const alias = String(a.alias || "").trim();
@@ -881,7 +934,6 @@
         options.push({ value: id, label });
       });
 
-      // 카드: 구분 · 카드사 · 카드명 (별칭) — 빈 항목은 생략
       cards.forEach((c, i) => {
         const id = String(c.id || `card_${i}`);
         const alias = String(c.alias || c.nickname || "").trim();
@@ -1173,23 +1225,33 @@
     }
 
     // 네비게이션
-    document.getElementById("navHome").addEventListener("click", () => switchView("home"));
+    document.getElementById("navHome").addEventListener("click", () => switchView("home", { decorOpen: false }));
     document.getElementById("navFold").addEventListener("click", () => {
       state.collapsed = !state.collapsed;
       saveState();
       renderFold();
     });
     document.getElementById("navSettings").addEventListener("click", () => {
-      switchView(state.view === "settings" ? "home" : "settings");
+      if (state.view === "settings") {
+        switchView("home", { decorOpen: false });
+      } else {
+        switchView("settings", { decorOpen: false });
+      }
     });
     document.getElementById("navExit").addEventListener("click", () => {
       window.close();
       alert("위젯 탭을 닫으시려면 브라우저 탭 닫기(⌘W)를 눌러 주세요.");
     });
 
+    // 홈 화면 캐릭터/이미지 클릭 -> 설정 화면의 꾸미기 영역으로 이동
     document.getElementById("heroWalker").addEventListener("click", () => {
-      if (state.view === "decor") { saveState(); switchView("home"); }
-      else { switchView("decor"); }
+      switchView("settings", { decorOpen: true });
+    });
+
+    // 설정 화면의 '캐릭터 / 사진' 옆 '꾸미기' 버튼
+    document.getElementById("openDecorPanelBtn").addEventListener("click", () => {
+      setDecorPanelOpen(!state.decorOpen);
+      saveState();
     });
 
     document.querySelectorAll(".inner-tab").forEach(tab => {
@@ -1419,19 +1481,12 @@
         state.customChars.push({ id, label: f.name.slice(0, 8), kind: "image", val: String(r.result || "") });
         state.charId = id;
         saveState(); applyAppearance(); renderSettingsUI();
+        switchView("home", { decorOpen: false });
       };
       r.readAsDataURL(f);
     });
-    document.getElementById("decorApplyCloseBtn").addEventListener("click", () => {
-      const val = document.getElementById("decorPhotoUrl").value.trim();
-      if (val) {
-        const isImg = /^https?:\/\//i.test(val) || val.startsWith("data:image/") || val.startsWith("../");
-        const id = "custom_" + Date.now().toString(36);
-        state.customChars.push({ id, label: val.slice(0, 8), kind: isImg ? "image" : "emoji", val });
-        state.charId = id;
-      }
-      saveState(); applyAppearance(); switchView("home");
-    });
+    document.getElementById("decorApplyHomeBtn").addEventListener("click", applyDecorPhotoInputAndReturnHome);
+    document.getElementById("decorApplyCloseBtn").addEventListener("click", applyDecorPhotoInputAndReturnHome);
 
     // 설정
     document.getElementById("charGrid").addEventListener("click", (e) => {
@@ -1439,6 +1494,7 @@
       if (!item) return;
       state.charId = item.dataset.cid;
       saveState(); applyAppearance(); renderSettingsUI();
+      switchView("home", { decorOpen: false });
     });
     document.getElementById("animToggle").addEventListener("click", () => {
       state.animateChar = !state.animateChar;
@@ -1490,7 +1546,7 @@
       state.settings.autoLaunch = !state.settings.autoLaunch;
       renderSettingsUI();
     });
-    document.getElementById("cancelSettingsBtn").addEventListener("click", () => switchView("home"));
+    document.getElementById("cancelSettingsBtn").addEventListener("click", () => switchView("home", { decorOpen: false }));
     document.getElementById("saveSettingsBtn").addEventListener("click", () => {
       state.settings.salary = parseCommaNum(document.getElementById("setSalary").value);
       state.settings.payday = Number(document.getElementById("setPayday").value) || 5;
@@ -1503,7 +1559,7 @@
       state.settings.day3031Enabled = document.getElementById("day3031Toggle").classList.contains("on");
       state.settings.day30Deduction = parseCommaNum(document.getElementById("setDay30Deduction").value);
       state.settings.day31Deduction = parseCommaNum(document.getElementById("setDay31Deduction").value);
-      saveState(); applyAppearance(); tickClockAndMoney(); switchView("home");
+      saveState(); applyAppearance(); tickClockAndMoney(); switchView("home", { decorOpen: false });
     });
 
     applyAppearance();
@@ -1512,6 +1568,7 @@
     renderTodos();
     renderAccountSelect();
     tickClockAndMoney();
+    switchView(state.view, { decorOpen: state.decorOpen });
     setInterval(tickClockAndMoney, 1000);
   </script>
 </body>
