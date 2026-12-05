@@ -129,10 +129,10 @@
     function save() { localStorage.setItem(KEY, JSON.stringify(state)); render(); }
 
     function render() {
-      const bal = state.accounts.reduce((s,a)=>s+(Number(a.balance)||0),0);
-      const fix = state.fixedExpenses.reduce((s,f)=>s+(Number(f.amount)||0),0);
+      const bal = state.accounts.reduce((s,a)=>s+(window.parseCommaNum(a.balance)||0),0);
+      const fix = state.fixedExpenses.reduce((s,f)=>s+(window.parseCommaNum(f.amount)||0),0);
       const m = monthInput.value || today().slice(0,7);
-      const exp = state.txs.filter(t=>(t.date||"").startsWith(m)&&t.type==="expense").reduce((s,t)=>s+(Number(t.amount)||0),0);
+      const exp = state.txs.filter(t=>(t.date||"").startsWith(m)&&t.type==="expense").reduce((s,t)=>s+(window.parseCommaNum(t.amount)||0),0);
       const next = bal - fix;
 
       document.getElementById("balEl").textContent = krw(bal);
@@ -181,25 +181,25 @@
     window.delFix = (id) => { state.fixedExpenses = state.fixedExpenses.filter(x=>x.id!==id); save(); };
     window.delTx = (id) => {
       const t = state.txs.find(x=>x.id===id);
-      if(t?.accountId){ const a = state.accounts.find(x=>x.id===t.accountId); if(a) a.balance = (Number(a.balance)||0) + (t.type==="income"?-(Number(t.amount)||0):(Number(t.amount)||0)); }
+      if(t?.accountId){ const a = state.accounts.find(x=>x.id===t.accountId); if(a) a.balance = (window.parseCommaNum(a.balance)||0) + (t.type==="income"?-(window.parseCommaNum(t.amount)||0):(window.parseCommaNum(t.amount)||0)); }
       state.txs = state.txs.filter(x=>x.id!==id); save();
     };
 
     document.getElementById("accForm").addEventListener("submit", e => {
       e.preventDefault();
-      state.accounts.push({ id:uid("a"), bank:accBank.value.trim(), name:accName.value.trim(), balance:Number(accBal.value)||0 });
+      state.accounts.push({ id:uid("a"), bank:accBank.value.trim(), name:accName.value.trim(), balance:window.parseCommaNum(accBal.value)||0 });
       e.target.reset(); save();
     });
     document.getElementById("fixForm").addEventListener("submit", e => {
       e.preventDefault();
-      state.fixedExpenses.push({ id:uid("f"), title:fixTitle.value.trim(), day:Number(fixDay.value)||1, amount:Number(fixAmt.value)||0 });
+      state.fixedExpenses.push({ id:uid("f"), title:fixTitle.value.trim(), day:Number(fixDay.value)||1, amount:window.parseCommaNum(fixAmt.value)||0 });
       e.target.reset(); save();
     });
     document.getElementById("txForm").addEventListener("submit", e => {
       e.preventDefault();
-      const type=txType.value, date=txDate.value||today(), amt=Number(txAmt.value)||0, accId=txAcc.value;
+      const type=txType.value, date=txDate.value||today(), amt=window.parseCommaNum(txAmt.value)||0, accId=txAcc.value;
       state.txs.push({ id:uid("t"), type, date, amount:amt, accountId:accId, category:txCat.value.trim(), memo:txMemo.value.trim() });
-      const a = state.accounts.find(x=>x.id===accId); if(a) a.balance = (Number(a.balance)||0) + (type==="income"?amt:-amt);
+      const a = state.accounts.find(x=>x.id===accId); if(a) a.balance = (window.parseCommaNum(a.balance)||0) + (type==="income"?amt:-amt);
       txAmt.value=""; txMemo.value=""; save();
     });
     monthInput.addEventListener("change", render);
@@ -226,5 +226,60 @@
 
     render();
   </script>
+
+<script id="commaOnlyInputScript">
+(function(){
+  window.parseCommaNum = function(val) {
+    const cleaned = String(val ?? "").replace(/[^0-9-]/g, "");
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : 0;
+  };
+  window.formatCommaOnly = function(val) {
+    const raw = String(val ?? "").replace(/[^0-9-]/g, "");
+    if (!raw || raw === "-") return raw;
+    const neg = raw.startsWith("-");
+    const digits = raw.replace(/-/g, "").replace(/^0+(?=\d)/, "");
+    if (!digits) return neg ? "-" : "";
+    return (neg ? "-" : "") + Number(digits).toLocaleString("ko-KR");
+  };
+  function isMoneyField(el) {
+    if (!el || el.tagName !== "INPUT") return false;
+    const type = (el.getAttribute("type") || "").toLowerCase();
+    if (["date", "month", "file", "color", "checkbox", "hidden", "radio", "range"].includes(type)) return false;
+    const id = (el.id || "").toLowerCase();
+    const ph = (el.placeholder || "").toLowerCase();
+    const lbl = (el.getAttribute("aria-label") || "").toLowerCase();
+    const hint = id + " " + ph + " " + lbl;
+    return /amt|amount|bal|balance|gross|hourly|ded30|ded31|goalamount|금액|잔고|월급|시급|차감/.test(hint);
+  }
+  function bindComma(el) {
+    if (!isMoneyField(el) || el.dataset.commaBound === "1") return;
+    el.dataset.commaBound = "1";
+    if ((el.type || "").toLowerCase() === "number") {
+      el.type = "text";
+      el.inputMode = "numeric";
+    }
+    const onInput = () => {
+      const formatted = window.formatCommaOnly(el.value);
+      if (el.value !== formatted) el.value = formatted;
+    };
+    el.addEventListener("input", onInput);
+    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    Object.defineProperty(el, "value", {
+      get() { return desc.get.call(this); },
+      set(v) { desc.set.call(this, window.formatCommaOnly(v)); },
+      configurable: true
+    });
+    if (el.value) onInput();
+  }
+  function scan() {
+    document.querySelectorAll("input").forEach(bindComma);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan);
+  else scan();
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+
 </body>
 </html>

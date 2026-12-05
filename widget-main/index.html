@@ -558,10 +558,10 @@
     function renderLedgerSync(monthEarned) {
       try {
         const d = JSON.parse(localStorage.getItem(LEDGER_KEY) || "{}");
-        const bal = (d.accounts||[]).reduce((s,a)=>s+(Number(a.balance)||0),0);
-        const fix = (d.fixedExpenses||[]).reduce((s,f)=>s+(Number(f.amount)||0),0);
+        const bal = (d.accounts||[]).reduce((s,a)=>s+(window.parseCommaNum(a.balance)||0),0);
+        const fix = (d.fixedExpenses||[]).reduce((s,f)=>s+(window.parseCommaNum(f.amount)||0),0);
         const ym = isoDate(new Date()).slice(0,7);
-        const exp = (d.txs||[]).filter(t=>(t.date||"").startsWith(ym)&&t.type==="expense").reduce((s,t)=>s+(Number(t.amount)||0),0);
+        const exp = (d.txs||[]).filter(t=>(t.date||"").startsWith(ym)&&t.type==="expense").reduce((s,t)=>s+(window.parseCommaNum(t.amount)||0),0);
         const nextBal = bal - (exp + fix) + monthEarned;
         document.getElementById("gBal").textContent = krw(bal);
         document.getElementById("gExp").textContent = krw(exp);
@@ -573,12 +573,12 @@
     function renderGoal(currentEarned) {
       const g = st.goal;
       const el = document.getElementById("goalResult");
-      if (!g.name || !(Number(g.amount) > 0)) {
+      if (!g.name || !(window.parseCommaNum(g.amount) > 0)) {
         el.textContent = "목표 항목과 금액을 입력하면 남은 일수를 계산해 드립니다.";
         return;
       }
       const saved = Math.max(0, currentEarned - (Number(g.startEarned) || 0));
-      const remAmt = Math.max(0, Number(g.amount) - saved);
+      const remAmt = Math.max(0, window.parseCommaNum(g.amount) - saved);
       const daily = Math.max(1, Math.round(getNetMonthly() / 30));
       const daysLeft = Math.ceil(remAmt / daily);
       el.innerHTML = `<strong>${esc(g.name)}</strong> (${krw(g.amount)}) · 누적 ${krw(saved)} · 남은 금액 ${krw(remAmt)} → <strong>약 ${daysLeft}일 더 일하면 달성</strong>`;
@@ -656,7 +656,7 @@
 
     window.saveGoal = () => {
       const name = document.getElementById("goalName").value.trim();
-      const amount = Number(document.getElementById("goalAmount").value) || 0;
+      const amount = window.parseCommaNum(document.getElementById("goalAmount").value) || 0;
       const now = new Date();
       const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
       const dailyNet = Math.round(getNetMonthly(now) / daysInMonth);
@@ -730,12 +730,12 @@
     };
     window.saveSettings = () => {
       const s = st.settings;
-      s.grossMonthly = Number(document.getElementById("sGross").value) || 0;
+      s.grossMonthly = window.parseCommaNum(document.getElementById("sGross").value) || 0;
       s.payMode = document.getElementById("sPayMode").value;
-      s.hourlyRate = Number(document.getElementById("sHourly").value) || 11000;
+      s.hourlyRate = window.parseCommaNum(document.getElementById("sHourly").value) || 11000;
       s.otMult = Number(document.getElementById("sOtMult").value) || 1.5;
-      s.ded30 = Number(document.getElementById("sDed30").value) || 71896;
-      s.ded31 = Number(document.getElementById("sDed31").value) || 69577;
+      s.ded30 = window.parseCommaNum(document.getElementById("sDed30").value) || 71896;
+      s.ded31 = window.parseCommaNum(document.getElementById("sDed31").value) || 69577;
       s.startTime = parseTimeStr(document.getElementById("sStart").value, "09:00");
       s.endTime = parseTimeStr(document.getElementById("sEnd").value, "18:00");
       s.lunchMin = Number(document.getElementById("sLunch").value) || 0;
@@ -826,5 +826,60 @@
     renderAll();
     setInterval(tickClock, 1000);
   </script>
+
+<script id="commaOnlyInputScript">
+(function(){
+  window.parseCommaNum = function(val) {
+    const cleaned = String(val ?? "").replace(/[^0-9-]/g, "");
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : 0;
+  };
+  window.formatCommaOnly = function(val) {
+    const raw = String(val ?? "").replace(/[^0-9-]/g, "");
+    if (!raw || raw === "-") return raw;
+    const neg = raw.startsWith("-");
+    const digits = raw.replace(/-/g, "").replace(/^0+(?=\d)/, "");
+    if (!digits) return neg ? "-" : "";
+    return (neg ? "-" : "") + Number(digits).toLocaleString("ko-KR");
+  };
+  function isMoneyField(el) {
+    if (!el || el.tagName !== "INPUT") return false;
+    const type = (el.getAttribute("type") || "").toLowerCase();
+    if (["date", "month", "file", "color", "checkbox", "hidden", "radio", "range"].includes(type)) return false;
+    const id = (el.id || "").toLowerCase();
+    const ph = (el.placeholder || "").toLowerCase();
+    const lbl = (el.getAttribute("aria-label") || "").toLowerCase();
+    const hint = id + " " + ph + " " + lbl;
+    return /amt|amount|bal|balance|gross|hourly|ded30|ded31|goalamount|금액|잔고|월급|시급|차감/.test(hint);
+  }
+  function bindComma(el) {
+    if (!isMoneyField(el) || el.dataset.commaBound === "1") return;
+    el.dataset.commaBound = "1";
+    if ((el.type || "").toLowerCase() === "number") {
+      el.type = "text";
+      el.inputMode = "numeric";
+    }
+    const onInput = () => {
+      const formatted = window.formatCommaOnly(el.value);
+      if (el.value !== formatted) el.value = formatted;
+    };
+    el.addEventListener("input", onInput);
+    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    Object.defineProperty(el, "value", {
+      get() { return desc.get.call(this); },
+      set(v) { desc.set.call(this, window.formatCommaOnly(v)); },
+      configurable: true
+    });
+    if (el.value) onInput();
+  }
+  function scan() {
+    document.querySelectorAll("input").forEach(bindComma);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan);
+  else scan();
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+
 </body>
 </html>

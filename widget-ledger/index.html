@@ -45,23 +45,78 @@
     const getD = () => { try{const d=JSON.parse(localStorage.getItem(KEY));return{accounts:d?.accounts||[],fixedExpenses:d?.fixedExpenses||[],txs:d?.txs||[]};}catch{return{accounts:[],fixedExpenses:[],txs:[]};} };
     function render(){
       const d = getD();
-      const bal = d.accounts.reduce((s,a)=>s+(Number(a.balance)||0),0);
-      const fix = d.fixedExpenses.reduce((s,f)=>s+(Number(f.amount)||0),0);
+      const bal = d.accounts.reduce((s,a)=>s+(window.parseCommaNum(a.balance)||0),0);
+      const fix = d.fixedExpenses.reduce((s,f)=>s+(window.parseCommaNum(f.amount)||0),0);
       const ym = new Date().toISOString().slice(0,7);
-      const exp = d.txs.filter(t=>(t.date||"").startsWith(ym)&&t.type==="expense").reduce((s,t)=>s+(Number(t.amount)||0),0);
+      const exp = d.txs.filter(t=>(t.date||"").startsWith(ym)&&t.type==="expense").reduce((s,t)=>s+(window.parseCommaNum(t.amount)||0),0);
       document.getElementById("wBal").textContent = krw(bal);
       document.getElementById("wExp").textContent = `${krw(exp)} / ${krw(fix)}`;
       document.getElementById("wNext").textContent = krw(bal - exp - fix);
     }
     document.getElementById("qForm").addEventListener("submit", e => {
       e.preventDefault();
-      const d = getD(), amt = Number(qAmt.value)||0;
+      const d = getD(), amt = window.parseCommaNum(qAmt.value)||0;
       d.txs.push({ id:"t_"+Date.now(), type:"expense", date:new Date().toISOString().slice(0,10), amount:amt, accountId:d.accounts[0]?.id||"", category:"간편", memo:qMemo.value.trim() });
-      if(d.accounts[0]) d.accounts[0].balance = (Number(d.accounts[0].balance)||0) - amt;
+      if(d.accounts[0]) d.accounts[0].balance = (window.parseCommaNum(d.accounts[0].balance)||0) - amt;
       localStorage.setItem(KEY, JSON.stringify(d));
       qAmt.value=""; qMemo.value=""; render();
     });
     render();
   </script>
+
+<script id="commaOnlyInputScript">
+(function(){
+  window.parseCommaNum = function(val) {
+    const cleaned = String(val ?? "").replace(/[^0-9-]/g, "");
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : 0;
+  };
+  window.formatCommaOnly = function(val) {
+    const raw = String(val ?? "").replace(/[^0-9-]/g, "");
+    if (!raw || raw === "-") return raw;
+    const neg = raw.startsWith("-");
+    const digits = raw.replace(/-/g, "").replace(/^0+(?=\d)/, "");
+    if (!digits) return neg ? "-" : "";
+    return (neg ? "-" : "") + Number(digits).toLocaleString("ko-KR");
+  };
+  function isMoneyField(el) {
+    if (!el || el.tagName !== "INPUT") return false;
+    const type = (el.getAttribute("type") || "").toLowerCase();
+    if (["date", "month", "file", "color", "checkbox", "hidden", "radio", "range"].includes(type)) return false;
+    const id = (el.id || "").toLowerCase();
+    const ph = (el.placeholder || "").toLowerCase();
+    const lbl = (el.getAttribute("aria-label") || "").toLowerCase();
+    const hint = id + " " + ph + " " + lbl;
+    return /amt|amount|bal|balance|gross|hourly|ded30|ded31|goalamount|금액|잔고|월급|시급|차감/.test(hint);
+  }
+  function bindComma(el) {
+    if (!isMoneyField(el) || el.dataset.commaBound === "1") return;
+    el.dataset.commaBound = "1";
+    if ((el.type || "").toLowerCase() === "number") {
+      el.type = "text";
+      el.inputMode = "numeric";
+    }
+    const onInput = () => {
+      const formatted = window.formatCommaOnly(el.value);
+      if (el.value !== formatted) el.value = formatted;
+    };
+    el.addEventListener("input", onInput);
+    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    Object.defineProperty(el, "value", {
+      get() { return desc.get.call(this); },
+      set(v) { desc.set.call(this, window.formatCommaOnly(v)); },
+      configurable: true
+    });
+    if (el.value) onInput();
+  }
+  function scan() {
+    document.querySelectorAll("input").forEach(bindComma);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan);
+  else scan();
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+
 </body>
 </html>
