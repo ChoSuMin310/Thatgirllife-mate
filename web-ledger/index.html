@@ -3,283 +3,906 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Thatgirllife-mate · 웹 가계부</title>
+  <title>나의 자산 가계부 (Thatgirllife-mate)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root { --bg:#f6f7f9; --card:#fff; --text:#181a1f; --muted:#666d7a; --line:#e6e9ef; --primary:#1f2937; --inc:#0f766e; --exp:#dc2626; --r:14px; }
-    * { box-sizing:border-box; }
-    body { margin:0; padding:20px 16px 60px; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; background:var(--bg); color:var(--text); }
-    .wrap { max-width:960px; margin:0 auto; }
-    header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
-    h1 { margin:0; font-size:22px; }
-    .sub { margin:2px 0 0; font-size:13px; color:var(--muted); }
-    .bar { display:flex; flex-wrap:wrap; gap:8px; }
-    button,input,select { font:inherit; }
-    button { border:1px solid var(--line); background:var(--card); color:var(--text); padding:8px 12px; border-radius:10px; cursor:pointer; font-size:13px; font-weight:600; }
-    button.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
-    button.danger { color:var(--exp); border-color:#fecaca; background:#fffafa; }
-    .grid4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:16px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:16px; }
-    .label { font-size:12px; color:var(--muted); margin-bottom:4px; }
-    .val { font-size:20px; font-weight:700; }
-    .inc { color:var(--inc); } .exp { color:var(--exp); }
-    .cols { display:grid; grid-template-columns:1.1fr 0.9fr; gap:16px; }
-    @media (max-width:820px){ .cols { grid-template-columns:1fr; } }
-    .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin-bottom:10px; }
-    input,select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:13px; }
-    .list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
-    .item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fafbfc; }
-    .title { font-size:14px; font-weight:600; }
-    .meta { font-size:12px; color:var(--muted); }
-    .right { display:flex; align-items:center; gap:8px; }
-    .empty { text-align:center; color:var(--muted); font-size:13px; padding:16px 8px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: #f4f6fa; color: #222; }
+    header { background: #2f5bea; color: #fff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    header h1 { margin: 0; font-size: 20px; }
+    .hdr-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sync-tag { font-size: 12px; background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 999px; }
+    header input { padding: 6px 10px; border-radius: 8px; border: none; font-size: 15px; }
+    nav { display: flex; background: #fff; border-bottom: 1px solid #e3e6ee; }
+    nav button { flex: 1; padding: 14px; border: none; background: none; font-size: 15px; cursor: pointer; color: #666; }
+    nav button.on { color: #2f5bea; font-weight: 700; border-bottom: 3px solid #2f5bea; }
+    main { max-width: 1160px; margin: 0 auto; padding: 16px; }
+    .box { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+    .box h2 { margin: 0 0 12px; font-size: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+    .stat span { color: #888; font-size: 13px; }
+    .stat b { display: block; font-size: 20px; margin: 4px 0; }
+    .stat small { color: #2f5bea; }
+    .chart { position: relative; height: 260px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid #eef0f4; text-align: left; }
+    th { color: #888; font-weight: 500; }
+    td small { display: block; color: #999; font-size: 12px; }
+    .r { text-align: right; }
+    .warn { color: #d9480f; font-weight: 700; }
+    .ok { color: #1971c2; font-weight: 700; }
+    .point { color: #0b7285; font-weight: 700; }
+    .empty { text-align: center; color: #aaa; padding: 20px; }
+    form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button { font: inherit; }
+    form input, form select, .filters input, .filters select { padding: 8px; border: 1px solid #d6dae3; border-radius: 8px; }
+    .btn { padding: 8px 16px; border: none; border-radius: 8px; background: #2f5bea; color: #fff; cursor: pointer; }
+    .btn.gray { background: #8a93a6; color: #fff; }
+    .del { padding: 3px 8px; border: 1px solid #f0b4b4; background: #fff; color: #d33; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+    .badge.me { background: #e3ecff; color: #2f5bea; }
+    .badge.other { background: #ffe9e0; color: #e0602d; }
+    .badge.fixed { background: #edf2ff; color: #364fc7; margin-left: 4px; }
+    #preview { width: 100%; color: #2f5bea; font-size: 13px; min-height: 18px; }
+    .filters { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+    ul.list { list-style: none; padding: 0; margin: 12px 0 0; }
+    ul.list li { padding: 10px 0; border-bottom: 1px solid #eef0f4; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>Thatgirllife-mate 가계부</h1>
-        <p class="sub">기본 웹사이트 · localStorage + JSON 백업/복원</p>
+  <header>
+    <h1>💰 나의 자산 가계부</h1>
+    <div class="hdr-right">
+      <span class="sync-tag" id="syncStatus">로컬 저장 준비 중...</span>
+      <input type="month" id="month" />
+    </div>
+  </header>
+  <nav>
+    <button data-tab="dashboard" class="on">대시보드</button>
+    <button data-tab="transactions">내역</button>
+    <button data-tab="settings">카드·계좌·적립금·고정지출</button>
+  </nav>
+  <main>
+    <section id="dashboard">
+      <div class="stats" id="summary"></div>
+      <div class="grid">
+        <div class="box">
+          <h2>🏦 계좌별 현재 잔액 · 결제일 출금 예정 · 결제일 이후 예상 잔액</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>부담자</th>
+                <th>계좌</th>
+                <th>연결 카드(결제일)</th>
+                <th class="r">현재 잔액</th>
+                <th class="r">출금 예정</th>
+                <th class="r">결제 후 예상</th>
+              </tr>
+            </thead>
+            <tbody id="accBody"></tbody>
+          </table>
+        </div>
+        <div class="box">
+          <h2>🎁 페이·멤버십 적립금 현황</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>소유자</th>
+                <th>구분 · 이름</th>
+                <th class="r">보유 적립금</th>
+              </tr>
+            </thead>
+            <tbody id="walletBody"></tbody>
+          </table>
+        </div>
       </div>
-      <div class="bar">
-        <button id="exportBtn" class="primary" type="button">JSON 내보내기</button>
-        <button id="importBtn" type="button">JSON 가져오기</button>
-        <button id="resetBtn" type="button">초기화</button>
-        <input id="fileInput" type="file" accept="application/json,.json" hidden />
+      <div class="grid">
+        <div class="box">
+          <h2>카테고리별 지출</h2>
+          <div class="chart"><canvas id="chCat"></canvas></div>
+        </div>
+        <div class="box">
+          <h2>카드·적립수단별 사용액</h2>
+          <div class="chart"><canvas id="chCard"></canvas></div>
+        </div>
       </div>
-    </header>
-
-    <section class="grid4">
-      <div class="card"><div class="label">현재 총 계좌 잔고</div><div id="balEl" class="val">₩0</div></div>
-      <div class="card"><div class="label">월 지출 합계</div><div id="expEl" class="val exp">₩0</div></div>
-      <div class="card"><div class="label">월 고정지출 합계</div><div id="fixEl" class="val">₩0</div></div>
-      <div class="card"><div class="label">다음 달 예상 잔고</div><div id="nextEl" class="val inc">₩0</div></div>
+      <div class="box">
+        <h2>📈 월별 추이 (나 / 엄마 계좌)</h2>
+        <div class="chart"><canvas id="chTrend"></canvas></div>
+      </div>
     </section>
 
-    <div class="cols">
-      <section class="card">
-        <h2 style="margin:0 0 12px;font-size:16px;">거래내역</h2>
+    <section id="transactions" hidden>
+      <div class="box">
+        <h2>✏️ 지출 입력</h2>
         <form id="txForm">
-          <div class="row">
-            <select id="txType"><option value="expense">지출</option><option value="income">수입</option></select>
-            <input id="txDate" type="date" required />
-            <input id="txAmt" type="number" min="0" step="1" placeholder="금액(원)" required />
-          </div>
-          <div class="row">
-            <select id="txAcc"></select>
-            <input id="txCat" type="text" placeholder="카테고리" />
-            <input id="txMemo" type="text" placeholder="메모" />
-          </div>
-          <button class="primary" type="submit">내역 추가</button>
+          <input type="date" id="tDate" required />
+          <input type="text" inputmode="numeric" data-money="1" id="tAmt" placeholder="금액" required style="width:135px" />
+          <input id="tMer" placeholder="사용처 (예: 스타벅스)" required />
+          <select id="tCat"></select>
+          <select id="tPay" required></select>
+          <input id="tMemo" placeholder="메모 (선택)" />
+          <button class="btn">추가</button>
+          <div id="preview"></div>
         </form>
-        <div style="margin-top:12px;display:flex;gap:8px;align-items:center;">
-          <span class="meta">조회 월:</span>
-          <input id="monthInput" type="month" style="max-width:170px;" />
-        </div>
-        <div id="txList" class="list"></div>
-      </section>
-
-      <div>
-        <section class="card" style="margin-bottom:16px;">
-          <h2 style="margin:0 0 12px;font-size:16px;">계좌</h2>
-          <form id="accForm">
-            <div class="row">
-              <input id="accBank" type="text" placeholder="은행" required />
-              <input id="accName" type="text" placeholder="계좌명" required />
-              <input id="accBal" type="number" step="1" placeholder="잔고(원)" required />
-            </div>
-            <button class="primary" type="submit">계좌 추가</button>
-          </form>
-          <div id="accList" class="list"></div>
-        </section>
-
-        <section class="card">
-          <h2 style="margin:0 0 12px;font-size:16px;">월 고정지출</h2>
-          <form id="fixForm">
-            <div class="row">
-              <input id="fixTitle" type="text" placeholder="항목명" required />
-              <input id="fixDay" type="number" min="1" max="31" placeholder="결제일" required />
-              <input id="fixAmt" type="number" min="0" step="1" placeholder="금액(원)" required />
-            </div>
-            <button class="primary" type="submit">고정지출 추가</button>
-          </form>
-          <div id="fixList" class="list"></div>
-        </section>
       </div>
-    </div>
-  </div>
+      <div class="box">
+        <div class="filters">
+          <select id="fOwner"></select>
+          <input id="fQ" placeholder="🔍 사용처·메모 검색" />
+          <b id="txTotal" style="margin-left:auto"></b>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>날짜</th>
+              <th>사용처</th>
+              <th>분류</th>
+              <th>결제수단</th>
+              <th>출금·차감</th>
+              <th class="r">금액</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="settings" hidden>
+      <div class="grid">
+        <div class="box">
+          <h2>🏦 계좌 등록</h2>
+          <form id="accForm">
+            <input id="aBank" placeholder="은행 (예: 국민은행)" required />
+            <input id="aName" placeholder="별칭 (예: 월급통장)" required />
+            <input id="aOwner" placeholder="소유자" list="owners" required style="width:90px" />
+            <datalist id="owners"><option>나</option><option>엄마</option></datalist>
+            <input type="text" inputmode="numeric" data-money="1" id="aBal" placeholder="현재 잔액" required style="width:145px" />
+            <input id="aNum" placeholder="끝 4자리 (선택)" maxlength="4" style="width:120px" />
+            <button class="btn">등록</button>
+          </form>
+          <ul class="list" id="accList"></ul>
+        </div>
+        <div class="box">
+          <h2>💳 카드 등록</h2>
+          <form id="cardForm">
+            <input id="cName" placeholder="카드 이름" required />
+            <input id="cIssuer" placeholder="카드사" required style="width:100px" />
+            <select id="cType"><option>신용</option><option>체크</option></select>
+            <select id="cAcc" required></select>
+            <input type="number" id="cDay" placeholder="결제일(1~31)" min="1" max="31" style="width:110px" />
+            <button class="btn">등록</button>
+          </form>
+          <ul class="list" id="cardList"></ul>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>🔁 고정 지출 자동 연결 (계좌 자동이체 · 카드 정기결제)</h2>
+        <form id="fixedForm">
+          <input id="fName" placeholder="고정지출명 (예: 통신비, 넷플릭스)" required />
+          <input type="text" inputmode="numeric" data-money="1" id="fAmt" placeholder="월 금액(원)" required style="width:145px" />
+          <input type="number" id="fDay" placeholder="매월 일(1~31)" min="1" max="31" required style="width:120px" />
+          <select id="fCat"></select>
+          <select id="fPay" required></select>
+          <button class="btn">고정지출 추가</button>
+        </form>
+        <ul class="list" id="fixedList"></ul>
+      </div>
+
+      <div class="box">
+        <h2>🎁 페이·멤버십 적립금 등록 (카카오페이·네이버페이·멤버십 등)</h2>
+        <form id="walletForm">
+          <input id="wName" placeholder="이름 (예: 카카오페이 머니, 네이버페이 포인트)" required style="min-width:220px" />
+          <select id="wKind"><option value="페이">페이</option><option value="멤버십">멤버십</option></select>
+          <input id="wOwner" placeholder="소유자" list="owners" required style="width:90px" />
+          <input type="text" inputmode="numeric" data-money="1" id="wBal" placeholder="현재 적립금" required style="width:145px" />
+          <button class="btn">적립금 추가</button>
+        </form>
+        <ul class="list" id="walletList"></ul>
+      </div>
+
+      <div class="box">
+        <h2>💾 백업 및 연동 파일</h2>
+        <button class="btn" id="exportBtn">백업 파일 저장 (.json)</button>
+        <label class="btn gray">불러오기 <input type="file" id="importFile" accept=".json" hidden /></label>
+      </div>
+    </section>
+  </main>
 
   <script>
-    const KEY = "thatgirllife_mate_ledger_v1";
-    const DEF = { accounts:[{id:"a1",bank:"국민은행",name:"기본통장",balance:0}], fixedExpenses:[], txs:[] };
-    const uid = (p) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`;
-    const krw = (n) => `${Number(n)<0?"-":""}₩${Math.abs(Math.round(Number(n)||0)).toLocaleString("ko-KR")}`;
-    const today = () => new Date().toISOString().slice(0,10);
-    const esc = (s) => String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+    const KEY = 'myLedger2027_v3';
+    const SHARED_KEY = 'thatgirllife_mate_ledger_v1';
+    const API_URL = 'http://127.0.0.1:47821/api/data';
+    const CATS = ['식비', '카페·간식', '교통', '쇼핑', '생활용품', '통신', '구독', '의료', '문화·여가', '교육', '경조사', '기타'];
+    const PALETTE = ['#2f5bea', '#ff7a45', '#36cfc9', '#ffc53d', '#9254de', '#73d13d', '#f759ab', '#597ef7', '#ff4d4f', '#13c2c2', '#a0d911', '#8c8c8c'];
+    if (window.Chart) Chart.defaults.maintainAspectRatio = false;
 
-    let state = (() => {
-      try { const d = JSON.parse(localStorage.getItem(KEY)); return { accounts:d?.accounts||[], fixedExpenses:d?.fixedExpenses||[], txs:d?.txs||[] }; }
-      catch { return structuredClone(DEF); }
-    })();
+    const $ = s => document.querySelector(s);
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const numVal = v => {
+      const n = Number(String(v ?? '').replace(/[^0-9-]/g, ''));
+      return Number.isFinite(n) ? n : 0;
+    };
+    const fmtComma = v => {
+      const raw = String(v ?? '').replace(/[^0-9-]/g, '');
+      if (!raw || raw === '-') return raw;
+      const neg = raw.startsWith('-');
+      const digits = raw.replace(/-/g, '').replace(/^0+(?=\d)/, '');
+      if (!digits) return neg ? '-' : '';
+      return (neg ? '-' : '') + Number(digits).toLocaleString('ko-KR');
+    };
+    const won = n => (Number(n) || 0).toLocaleString('ko-KR') + '원';
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const todayStr = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-    const monthInput = document.getElementById("monthInput");
-    document.getElementById("txDate").value = today();
-    monthInput.value = today().slice(0,7);
+    function bindMoneyInputs() {
+      document.querySelectorAll('input[data-money="1"]').forEach(el => {
+        if (el.dataset.bound === '1') return;
+        el.dataset.bound = '1';
+        el.addEventListener('input', () => {
+          const next = fmtComma(el.value);
+          if (el.value !== next) el.value = next;
+        });
+      });
+    }
 
-    function save() { localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+    function seed() {
+      const a1 = uid(), a2 = uid();
+      return {
+        accounts: [
+          { id: a1, bank: '국민은행', name: '내 월급통장', owner: '나', balance: 1850000, num: '1234' },
+          { id: a2, bank: '신한은행', name: '엄마 통장', owner: '엄마', balance: 4200000, num: '5678' }
+        ],
+        cards: [
+          { id: uid(), name: '내 체크카드', issuer: 'KB국민', type: '체크', accountId: a1, payDay: '' },
+          { id: uid(), name: '엄마 가족카드', issuer: '신한', type: '신용', accountId: a2, payDay: 14 }
+        ],
+        wallets: [
+          { id: uid(), name: '카카오페이 머니·포인트', kind: '페이', owner: '나', balance: 45000 },
+          { id: uid(), name: '네이버페이 포인트', kind: '페이', owner: '나', balance: 28500 },
+          { id: uid(), name: 'CJ ONE / 해피포인트', kind: '멤버십', owner: '나', balance: 12400 }
+        ],
+        fixedExpenses: [],
+        txs: [],
+        starred: []
+      };
+    }
+
+    function normalizeDb(raw) {
+      const d = raw && typeof raw === 'object' ? raw : seed();
+      return {
+        accounts: Array.isArray(d.accounts) ? d.accounts : [],
+        cards: Array.isArray(d.cards) ? d.cards : [],
+        wallets: Array.isArray(d.wallets) ? d.wallets : [],
+        fixedExpenses: Array.isArray(d.fixedExpenses) ? d.fixedExpenses : [],
+        txs: Array.isArray(d.txs) ? d.txs : [],
+        starred: Array.isArray(d.starred) ? d.starred : []
+      };
+    }
+
+    let db = seed();
+
+    function syncSharedWidgetCache() {
+      try {
+        const current = JSON.parse(localStorage.getItem(SHARED_KEY) || '{}');
+        localStorage.setItem(SHARED_KEY, JSON.stringify({
+          ...current,
+          accounts: db.accounts.map(a => ({ id: a.id, bank: a.bank, name: a.name, owner: a.owner, balance: Number(a.balance) || 0 })),
+          fixedExpenses: db.fixedExpenses.map(f => ({ id: f.id, title: f.name, day: Number(f.day) || 1, amount: Number(f.amount) || 0 })),
+          txs: db.txs.map(t => ({
+            id: t.id,
+            type: 'expense',
+            date: t.date,
+            amount: Number(t.amount) || 0,
+            accountId: t.accountId || '',
+            category: t.category || '',
+            memo: t.merchant ? (t.memo ? `${t.merchant} · ${t.memo}` : t.merchant) : (t.memo || '')
+          }))
+        }));
+      } catch {}
+    }
+
+    async function saveToServer() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(db));
+        syncSharedWidgetCache();
+      } catch {}
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(db)
+        });
+        if (res.ok) {
+          $('#syncStatus').textContent = '로컬 저장 + 위젯 서버 연동됨';
+          return;
+        }
+      } catch {}
+      $('#syncStatus').textContent = '브라우저 로컬 저장 중';
+    }
+
+    const save = () => { saveToServer(); };
+
+    async function loadInitial() {
+      try {
+        const res = await fetch(API_URL, { cache: 'no-store' });
+        if (res.ok) {
+          const remote = normalizeDb(await res.json());
+          const hasRemoteData =
+            remote.accounts.length || remote.cards.length || remote.wallets.length ||
+            remote.fixedExpenses.length || remote.txs.length;
+          if (hasRemoteData) {
+            db = remote;
+          } else {
+            const localRaw = localStorage.getItem(KEY);
+            db = localRaw ? normalizeDb(JSON.parse(localRaw)) : seed();
+            await saveToServer();
+          }
+          $('#syncStatus').textContent = '로컬 저장 + 위젯 서버 연동됨';
+          render();
+          return;
+        }
+      } catch {}
+
+      try {
+        const localRaw = localStorage.getItem(KEY);
+        db = localRaw ? normalizeDb(JSON.parse(localRaw)) : seed();
+      } catch {
+        db = seed();
+      }
+      $('#syncStatus').textContent = '브라우저 로컬 저장 중';
+      render();
+    }
+
+    function isStarred(key) {
+      return Array.isArray(db.starred) && db.starred.includes(key);
+    }
+    function toggleStar(key) {
+      if (!Array.isArray(db.starred)) db.starred = [];
+      const idx = db.starred.indexOf(key);
+      if (idx >= 0) db.starred.splice(idx, 1);
+      else db.starred.push(key);
+      save();
+      render();
+    }
+
+    const acc = id => db.accounts.find(a => a.id === id);
+    const card = id => db.cards.find(c => c.id === id);
+    const wallet = id => db.wallets.find(w => w.id === id);
+    const accLabel = a => a ? `${a.bank} ${a.name} (${a.owner})` : '(삭제된 계좌)';
+    const badge = o => `<span class="badge ${o === '나' ? 'me' : 'other'}">${esc(o ?? '-')}</span>`;
+    const owners = () => [...new Set([...db.accounts.map(a => a.owner), ...db.wallets.map(w => w.owner)])];
+    const monthTxs = () => db.txs.filter(t => String(t.date || '').startsWith($('#month').value));
+    const sumBy = (list, keyFn) => {
+      const r = {};
+      list.forEach(t => { const k = keyFn(t); r[k] = (r[k] || 0) + Number(t.amount || 0); });
+      return r;
+    };
+
+    function applyFixedExpensesForMonth(ym) {
+      if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return;
+      const nowStr = todayStr();
+      const [y, m] = ym.split('-').map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      let changed = false;
+
+      db.fixedExpenses.forEach(f => {
+        const day = Math.min(Math.max(Number(f.day || 1), 1), lastDay);
+        const dateStr = `${ym}-${String(day).padStart(2, '0')}`;
+        if (dateStr > nowStr) return;
+
+        const exists = db.txs.some(t => t.fixedId === f.id && String(t.date || '').startsWith(ym));
+        if (exists) return;
+
+        const amt = Number(f.amount || 0);
+        if (f.payKind === 'card') {
+          const c = card(f.payId);
+          if (!c) return;
+          const targetAccId = c.accountId;
+          if (c.type !== '신용') {
+            const targetAcc = acc(targetAccId);
+            if (targetAcc) targetAcc.balance = Number(targetAcc.balance || 0) - amt;
+          }
+          db.txs.push({
+            id: uid(), date: dateStr, amount: amt, merchant: f.name,
+            category: f.category || '기타', memo: `매월 ${day}일 고정지출`,
+            cardId: c.id, accountId: targetAccId, walletId: null, fixedId: f.id
+          });
+          changed = true;
+        } else {
+          const targetAcc = acc(f.payId);
+          if (!targetAcc) return;
+          targetAcc.balance = Number(targetAcc.balance || 0) - amt;
+          db.txs.push({
+            id: uid(), date: dateStr, amount: amt, merchant: f.name,
+            category: f.category || '기타', memo: `매월 ${day}일 계좌 고정지출`,
+            cardId: null, accountId: targetAcc.id, walletId: null, fixedId: f.id
+          });
+          changed = true;
+        }
+      });
+
+      if (changed) save();
+    }
+
+    function getScheduledWithdrawals() {
+      const list = monthTxs();
+      const byAcc = {};
+      list.forEach(t => {
+        const c = t.cardId ? card(t.cardId) : null;
+        if (c && c.type === '신용' && c.payDay && t.accountId) {
+          byAcc[t.accountId] = (byAcc[t.accountId] || 0) + Number(t.amount || 0);
+        }
+      });
+      return byAcc;
+    }
+
+    document.querySelectorAll('nav button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+        document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== b.dataset.tab; });
+        render();
+      };
+    });
+
+    function fillSelects() {
+      const pay = $('#tPay'), prev = pay.value;
+      pay.innerHTML =
+        '<optgroup label="카드">' + db.cards.map(c => `<option value="card:${c.id}">💳 ${esc(c.name)} (${esc(c.type)})</option>`).join('') + '</optgroup>' +
+        '<optgroup label="페이·멤버십 적립금">' + db.wallets.map(w => `<option value="wallet:${w.id}">🎁 ${esc(w.name)} (${esc(w.owner)})</option>`).join('') + '</optgroup>' +
+        '<optgroup label="계좌 직접 (이체·현금·고정지출 등)">' + db.accounts.map(a => `<option value="acc:${a.id}">🏦 ${esc(accLabel(a))}</option>`).join('') + '</optgroup>';
+      pay.value = prev;
+      if (pay.selectedIndex < 0 && pay.options.length > 0) pay.selectedIndex = 0;
+
+      const fPay = $('#fPay'), fPrev = fPay.value;
+      fPay.innerHTML =
+        '<optgroup label="계좌 고정지출 (자동이체)">' + db.accounts.map(a => `<option value="acc:${a.id}">🏦 ${esc(accLabel(a))}</option>`).join('') + '</optgroup>' +
+        '<optgroup label="카드 고정지출 (정기결제)">' + db.cards.map(c => `<option value="card:${c.id}">💳 ${esc(c.name)} (${esc(c.type)})</option>`).join('') + '</optgroup>';
+      fPay.value = fPrev;
+      if (fPay.selectedIndex < 0 && fPay.options.length > 0) fPay.selectedIndex = 0;
+
+      $('#cAcc').innerHTML = db.accounts.map(a => `<option value="${a.id}">${esc(accLabel(a))}</option>`).join('');
+      const f = $('#fOwner'), pv = f.value;
+      f.innerHTML = '<option value="">전체 부담자</option>' + owners().map(o => `<option>${esc(o)}</option>`).join('');
+      f.value = pv;
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const [k, id] = ($('#tPay').value || ':').split(':');
+      if (k === 'wallet') {
+        const w = wallet(id);
+        $('#preview').textContent = w ? `➡️ 차감 적립금: ${w.name} (${w.owner}) · 보유 ${won(w.balance)}` : '';
+        return;
+      }
+      const a = k === 'card' ? acc(card(id)?.accountId) : acc(id);
+      $('#preview').textContent = a ? `➡️ 출금 계좌: ${accLabel(a)} · 현재 잔액 ${won(a.balance)}` : '';
+    }
+
+    const charts = {};
+    function drawChart(id, cfg) {
+      if (!window.Chart) return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      charts[id]?.destroy();
+      charts[id] = new Chart(el, cfg);
+    }
+
+    function renderDash() {
+      const list = monthTxs();
+      const monthSpend = list.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalAccBalance = db.accounts.reduce((s, a) => s + Number(a.balance || 0), 0);
+      const totalWalletBalance = db.wallets.reduce((s, w) => s + Number(w.balance || 0), 0);
+      const scheduledByAcc = getScheduledWithdrawals();
+      const totalScheduled = Object.values(scheduledByAcc).reduce((s, v) => s + v, 0);
+      const expectedAccBalance = totalAccBalance - totalScheduled;
+      const totalAfterWithWallets = expectedAccBalance + totalWalletBalance;
+
+      $('#summary').innerHTML = `
+        <div class="stat"><span>통장 현재 잔액 합계</span><b>${won(totalAccBalance)}</b><small>${db.accounts.length}개 계좌</small></div>
+        <div class="stat"><span>결제일 출금 예정액</span><b class="warn">${won(totalScheduled)}</b><small>신용카드 결제일 기준</small></div>
+        <div class="stat"><span>결제일 이후 통장 예상</span><b class="${expectedAccBalance < 0 ? 'warn' : 'ok'}">${won(expectedAccBalance)}</b><small>출금 반영 후 통장 잔액</small></div>
+        <div class="stat"><span>페이·멤버십 적립금</span><b class="point">${won(totalWalletBalance)}</b><small>${db.wallets.length}개 적립처 합계</small></div>
+        <div class="stat"><span>결제 후 총 가용 자산</span><b class="${totalAfterWithWallets < 0 ? 'warn' : 'ok'}">${won(totalAfterWithWallets)}</b><small>예상 통장 + 적립금</small></div>
+        <div class="stat"><span>이번 달 총지출</span><b>${won(monthSpend)}</b><small>${list.length}건 사용</small></div>
+      `;
+
+      $('#accBody').innerHTML = db.accounts.map(a => {
+        const cs = db.cards
+          .filter(c => c.accountId === a.id)
+          .map(c => `${esc(c.name)}${c.payDay ? `(${c.payDay}일)` : ''}`)
+          .join(', ') || '-';
+        const sched = scheduledByAcc[a.id] || 0;
+        const afterBal = Number(a.balance || 0) - sched;
+        return `<tr>
+          <td>${badge(a.owner)}</td>
+          <td>${esc(a.bank)} ${esc(a.name)}</td>
+          <td>${cs}</td>
+          <td class="r"><b>${won(a.balance)}</b></td>
+          <td class="r warn">${won(sched)}</td>
+          <td class="r ${afterBal < 0 ? 'warn' : 'ok'}"><b>${won(afterBal)}</b></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="empty">등록된 계좌가 없어요</td></tr>';
+
+      $('#walletBody').innerHTML = db.wallets.map(w => `<tr>
+        <td>${badge(w.owner)}</td>
+        <td><b>${esc(w.name)}</b> <small>${esc(w.kind)}</small></td>
+        <td class="r point">${won(w.balance)}</td>
+      </tr>`).join('') || '<tr><td colspan="3" class="empty">등록된 페이·멤버십 적립금이 없어요</td></tr>';
+
+      const byCat = sumBy(list, t => t.category);
+      drawChart('chCat', {
+        type: 'doughnut',
+        data: { labels: Object.keys(byCat), datasets: [{ data: Object.values(byCat), backgroundColor: PALETTE }] },
+        options: { plugins: { legend: { position: 'right' } } }
+      });
+
+      const byPay = sumBy(list, t => {
+        if (t.walletId) return wallet(t.walletId)?.name ?? '(삭제된 적립금)';
+        if (t.cardId) return card(t.cardId)?.name ?? '(삭제된 카드)';
+        return '계좌 직접';
+      });
+      drawChart('chCard', {
+        type: 'bar',
+        data: { labels: Object.keys(byPay), datasets: [{ data: Object.values(byPay), backgroundColor: PALETTE }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false } } }
+      });
+
+      const y = ($('#month').value || '2026-12').slice(0, 4);
+      const months = [...Array(12)].map((_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
+      drawChart('chTrend', {
+        type: 'bar',
+        data: {
+          labels: months.map(m => +m.slice(5) + '월'),
+          datasets: owners().map((o, i) => ({
+            label: o,
+            backgroundColor: PALETTE[i % PALETTE.length],
+            data: months.map(m => db.txs
+              .filter(t => {
+                if (!String(t.date || '').startsWith(m)) return false;
+                const ownerName = t.walletId ? wallet(t.walletId)?.owner : acc(t.accountId)?.owner;
+                return ownerName === o;
+              })
+              .reduce((s, t) => s + Number(t.amount || 0), 0))
+          }))
+        },
+        options: { scales: { x: { stacked: true }, y: { stacked: true } } }
+      });
+    }
+
+    $('#txForm').onsubmit = e => {
+      e.preventDefault();
+      const [k, id] = ($('#tPay').value || ':').split(':');
+      if (!id) return alert('결제수단(카드·적립금·계좌)을 먼저 등록해 주세요.');
+      const amt = numVal($('#tAmt').value);
+
+      if (k === 'wallet') {
+        const w = wallet(id);
+        if (!w) return alert('선택한 적립금을 찾을 수 없어요.');
+        w.balance = Number(w.balance || 0) - amt;
+        db.txs.push({ id: uid(), date: $('#tDate').value, amount: amt, merchant: $('#tMer').value.trim(), category: $('#tCat').value, memo: $('#tMemo').value.trim(), cardId: null, accountId: null, walletId: w.id });
+      } else {
+        const c = k === 'card' ? card(id) : null;
+        const targetAccId = c ? c.accountId : id;
+        if (!c || c.type !== '신용') {
+          const targetAcc = acc(targetAccId);
+          if (targetAcc) targetAcc.balance = Number(targetAcc.balance || 0) - amt;
+        }
+        db.txs.push({ id: uid(), date: $('#tDate').value, amount: amt, merchant: $('#tMer').value.trim(), category: $('#tCat').value, memo: $('#tMemo').value.trim(), cardId: c ? c.id : null, accountId: targetAccId, walletId: null });
+      }
+
+      save();
+      ['#tAmt', '#tMer', '#tMemo'].forEach(s => { $(s).value = ''; });
+      render();
+    };
+
+    function restoreBalanceForTx(tx) {
+      const amt = Number(tx?.amount) || 0;
+      if (!tx || !amt) return;
+      if (tx.walletId) {
+        const w = wallet(tx.walletId);
+        if (w) w.balance = (Number(w.balance) || 0) + amt;
+      } else if (tx.cardId) {
+        const c = card(tx.cardId);
+        if (c && c.type !== '신용' && tx.accountId) {
+          const a = acc(tx.accountId);
+          if (a) a.balance = (Number(a.balance) || 0) + amt;
+        }
+      } else if (tx.accountId) {
+        const a = acc(tx.accountId);
+        if (a) a.balance = (Number(a.balance) || 0) + amt;
+      }
+    }
+
+    function renderTx() {
+      const owner = $('#fOwner').value, q = $('#fQ').value.trim();
+      const list = monthTxs()
+        .filter(t => {
+          const ownerName = t.walletId ? wallet(t.walletId)?.owner : acc(t.accountId)?.owner;
+          return (!owner || ownerName === owner) && (!q || (t.merchant + t.memo + t.category).includes(q));
+        })
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+      $('#txBody').innerHTML = list.map(t => {
+        const fixedTag = t.fixedId ? '<span class="badge fixed">고정</span>' : '';
+        if (t.walletId) {
+          const w = wallet(t.walletId);
+          return `<tr>
+            <td>${String(t.date || '').slice(5)}</td>
+            <td>${esc(t.merchant)}${fixedTag}<small>${esc(t.memo)}</small></td>
+            <td>${esc(t.category)}</td>
+            <td>🎁 ${esc(w?.name ?? '(삭제된 적립금)')}</td>
+            <td>${badge(w?.owner)}<small>${esc(w?.kind ?? '적립금')}</small></td>
+            <td class="r">${won(t.amount)}</td>
+            <td><button class="del" data-id="${t.id}">삭제</button></td>
+          </tr>`;
+        }
+        const a = acc(t.accountId);
+        return `<tr>
+          <td>${String(t.date || '').slice(5)}</td>
+          <td>${esc(t.merchant)}${fixedTag}<small>${esc(t.memo)}</small></td>
+          <td>${esc(t.category)}</td>
+          <td>${t.cardId ? esc(card(t.cardId)?.name ?? '(삭제된 카드)') : '계좌 직접'}</td>
+          <td>${badge(a?.owner)}<small>${esc(a ? a.bank + ' ' + a.name : '')}</small></td>
+          <td class="r">${won(t.amount)}</td>
+          <td><button class="del" data-id="${t.id}">삭제</button></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="7" class="empty">이번 달 내역이 없어요</td></tr>';
+
+      $('#txTotal').textContent = `${list.length}건 · ${won(list.reduce((s, t) => s + Number(t.amount || 0), 0))}`;
+    }
+
+    $('#txBody').onclick = e => {
+      if (e.target.matches('.del') && confirm('이 내역을 삭제할까요?')) {
+        const target = db.txs.find(t => t.id === e.target.dataset.id);
+        restoreBalanceForTx(target);
+        db.txs = db.txs.filter(t => t.id !== e.target.dataset.id);
+        save();
+        render();
+      }
+    };
+
+    $('#accForm').onsubmit = e => {
+      e.preventDefault();
+      db.accounts.push({
+        id: uid(),
+        bank: $('#aBank').value.trim(),
+        name: $('#aName').value.trim(),
+        owner: $('#aOwner').value.trim(),
+        balance: numVal($('#aBal').value),
+        num: $('#aNum').value.trim()
+      });
+      save();
+      e.target.reset();
+      render();
+    };
+
+    $('#cardForm').onsubmit = e => {
+      e.preventDefault();
+      if (!$('#cAcc').value) return alert('출금 계좌를 먼저 등록해 주세요.');
+      db.cards.push({
+        id: uid(),
+        name: $('#cName').value.trim(),
+        issuer: $('#cIssuer').value.trim(),
+        type: $('#cType').value,
+        accountId: $('#cAcc').value,
+        payDay: $('#cDay').value
+      });
+      save();
+      e.target.reset();
+      render();
+    };
+
+    $('#fixedForm').onsubmit = e => {
+      e.preventDefault();
+      const [payKind, payId] = ($('#fPay').value || ':').split(':');
+      if (!payId) return alert('연결할 계좌나 카드를 먼저 등록해 주세요.');
+      db.fixedExpenses.push({
+        id: uid(),
+        name: $('#fName').value.trim(),
+        amount: numVal($('#fAmt').value),
+        day: Number($('#fDay').value || 1),
+        category: $('#fCat').value,
+        payKind,
+        payId
+      });
+      save();
+      e.target.reset();
+      render();
+    };
+
+    $('#walletForm').onsubmit = e => {
+      e.preventDefault();
+      db.wallets.push({
+        id: uid(),
+        name: $('#wName').value.trim(),
+        kind: $('#wKind').value,
+        owner: $('#wOwner').value.trim(),
+        balance: numVal($('#wBal').value)
+      });
+      save();
+      e.target.reset();
+      render();
+    };
+
+    function renderSettings() {
+      $('#accList').innerHTML = db.accounts.map(a => `<li>
+        <span>
+          ${badge(a.owner)} ${esc(a.bank)} ${esc(a.name)} ${a.num ? '· ****' + esc(a.num) : ''}
+          · 현재 잔액: <b>${won(a.balance)}</b>
+        </span>
+        <span>
+          <button class="btn gray" data-star-acc="${a.id}" style="padding:4px 8px;font-size:12px">${isStarred('acc:' + a.id) ? '★' : '☆'}</button>
+          <button class="btn gray" data-editbal="${a.id}" style="padding:4px 10px;font-size:12px">잔액 수정</button>
+          <button class="del" data-acc="${a.id}">삭제</button>
+        </span>
+      </li>`).join('');
+
+      $('#cardList').innerHTML = db.cards.map(c => `<li>
+        <span><b>${esc(c.name)}</b> <small>${esc(c.issuer)} ${esc(c.type)}${c.payDay ? ' · 매월 ' + esc(c.payDay) + '일 결제' : ''}</small></span>
+        <span>
+          출금 ➡️
+          <select data-relink="${c.id}">
+            ${db.accounts.map(a => `<option value="${a.id}" ${a.id === c.accountId ? 'selected' : ''}>${esc(accLabel(a))}</option>`).join('')}
+          </select>
+          <button class="btn gray" data-star-card="${c.id}" style="padding:4px 8px;font-size:12px">${isStarred('card:' + c.id) ? '★' : '☆'}</button>
+          <button class="del" data-card="${c.id}">삭제</button>
+        </span>
+      </li>`).join('');
+
+      $('#fixedList').innerHTML = db.fixedExpenses.map(f => {
+        const payText = f.payKind === 'card'
+          ? `💳 ${esc(card(f.payId)?.name ?? '(삭제된 카드)')}`
+          : `🏦 ${esc(accLabel(acc(f.payId)))}`;
+        return `<li>
+          <span>
+            <b>${esc(f.name)}</b> · 매월 <b>${esc(f.day)}일</b> · <b>${won(f.amount)}</b>
+            <small>${esc(f.category)} · ${payText}</small>
+          </span>
+          <button class="del" data-fixed="${f.id}">삭제</button>
+        </li>`;
+      }).join('') || '<li class="empty">등록된 고정 지출이 없어요</li>';
+
+      $('#walletList').innerHTML = db.wallets.map(w => `<li>
+        <span>
+          ${badge(w.owner)} <b>${esc(w.name)}</b> <small>(${esc(w.kind)})</small>
+          · 적립 잔액: <b class="point">${won(w.balance)}</b>
+        </span>
+        <span>
+          <button class="btn gray" data-star-wallet="${w.id}" style="padding:4px 8px;font-size:12px">${isStarred('wallet:' + w.id) ? '★' : '☆'}</button>
+          <button class="btn gray" data-editwallet="${w.id}" style="padding:4px 10px;font-size:12px">적립금 수정</button>
+          <button class="del" data-wallet="${w.id}">삭제</button>
+        </span>
+      </li>`).join('');
+    }
+
+    $('#fixedList').onclick = e => {
+      const id = e.target.dataset.fixed;
+      if (!id) return;
+      if (confirm('이 고정 지출 규칙을 삭제할까요? (이미 생성된 월별 내역은 남습니다)')) {
+        db.fixedExpenses = db.fixedExpenses.filter(f => f.id !== id);
+        save();
+        render();
+      }
+    };
+
+    $('#accList').onclick = e => {
+      const starAccId = e.target.dataset.starAcc;
+      if (starAccId) { toggleStar('acc:' + starAccId); return; }
+      const editId = e.target.dataset.editbal;
+      if (editId) {
+        const target = acc(editId);
+        if (!target) return;
+        const nextBal = prompt(`${target.bank} ${target.name}의 현재 잔액을 입력하세요:`, fmtComma(target.balance ?? 0));
+        if (nextBal === null) return;
+        target.balance = numVal(nextBal);
+        save();
+        render();
+        return;
+      }
+
+      const id = e.target.dataset.acc;
+      if (!id) return;
+      if (db.cards.some(c => c.accountId === id)) return alert('이 계좌에 연결된 카드가 있어요. 카드의 출금 계좌를 먼저 바꿔 주세요.');
+      if (db.txs.some(t => t.accountId === id)) return alert('이 계좌로 기록된 내역이 있어서 삭제할 수 없어요.');
+      if (confirm('계좌를 삭제할까요?')) {
+        db.accounts = db.accounts.filter(a => a.id !== id);
+        save();
+        render();
+      }
+    };
+
+    $('#walletList').onclick = e => {
+      const starWalId = e.target.dataset.starWallet;
+      if (starWalId) { toggleStar('wallet:' + starWalId); return; }
+      const editId = e.target.dataset.editwallet;
+      if (editId) {
+        const target = wallet(editId);
+        if (!target) return;
+        const nextBal = prompt(`${target.name}의 현재 적립금을 입력하세요:`, fmtComma(target.balance ?? 0));
+        if (nextBal === null) return;
+        target.balance = numVal(nextBal);
+        save();
+        render();
+        return;
+      }
+
+      const id = e.target.dataset.wallet;
+      if (!id) return;
+      if (confirm('이 적립금 항목을 삭제할까요?')) {
+        db.wallets = db.wallets.filter(w => w.id !== id);
+        save();
+        render();
+      }
+    };
+
+    $('#cardList').onclick = e => {
+      const starCardId = e.target.dataset.starCard;
+      if (starCardId) { toggleStar('card:' + starCardId); return; }
+      const id = e.target.dataset.card;
+      if (!id) return;
+      if (confirm('카드를 삭제할까요? (기존 내역은 그대로 남아요)')) {
+        db.cards = db.cards.filter(c => c.id !== id);
+        save();
+        render();
+      }
+    };
+
+    $('#cardList').onchange = e => {
+      const c = card(e.target.dataset.relink);
+      if (!c) return;
+      c.accountId = e.target.value;
+      save();
+      render();
+      alert('출금 계좌를 변경했어요. 앞으로 입력하는 내역부터 적용됩니다.');
+    };
+
+    $('#exportBtn').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+      a.download = `ledger_2026_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    };
+
+    $('#importFile').onchange = async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        const d = normalizeDb(JSON.parse(await f.text()));
+        if (confirm('현재 데이터를 파일 내용으로 덮어쓸까요?')) {
+          db = d;
+          save();
+          render();
+        }
+      } catch {
+        alert('올바른 JSON 데이터가 아니에요.');
+      }
+      e.target.value = '';
+    };
 
     function render() {
-      const bal = state.accounts.reduce((s,a)=>s+(window.parseCommaNum(a.balance)||0),0);
-      const fix = state.fixedExpenses.reduce((s,f)=>s+(window.parseCommaNum(f.amount)||0),0);
-      const m = monthInput.value || today().slice(0,7);
-      const exp = state.txs.filter(t=>(t.date||"").startsWith(m)&&t.type==="expense").reduce((s,t)=>s+(window.parseCommaNum(t.amount)||0),0);
-      const next = bal - fix;
-
-      document.getElementById("balEl").textContent = krw(bal);
-      document.getElementById("expEl").textContent = krw(exp);
-      document.getElementById("fixEl").textContent = krw(fix);
-      const nextEl = document.getElementById("nextEl");
-      nextEl.textContent = krw(next);
-      nextEl.className = `val ${next>=0?"inc":"exp"}`;
-
-      const sel = document.getElementById("txAcc");
-      const prev = sel.value;
-      sel.innerHTML = state.accounts.length ? state.accounts.map(a=>`<option value="${a.id}">${esc(a.bank)}·${esc(a.name)}</option>`).join("") : `<option value="">계좌 없음</option>`;
-      if (state.accounts.some(a=>a.id===prev)) sel.value = prev;
-
-      document.getElementById("accList").innerHTML = state.accounts.length ? state.accounts.map(a=>`
-        <div class="item">
-          <div><div class="title">${esc(a.bank)} · ${esc(a.name)}</div></div>
-          <div class="right"><strong>${krw(a.balance)}</strong><button type="button" onclick="editBal('${a.id}')">수정</button><button type="button" class="danger" onclick="delAcc('${a.id}')">삭제</button></div>
-        </div>`).join("") : `<div class="empty">계좌가 없습니다.</div>`;
-
-      document.getElementById("fixList").innerHTML = state.fixedExpenses.length ? state.fixedExpenses.map(f=>`
-        <div class="item">
-          <div><div class="title">${esc(f.title)}</div><div class="meta">매월 ${f.day}일</div></div>
-          <div class="right"><span class="exp"><strong>${krw(f.amount)}</strong></span><button type="button" class="danger" onclick="delFix('${f.id}')">삭제</button></div>
-        </div>`).join("") : `<div class="empty">고정지출이 없습니다.</div>`;
-
-      const map = Object.fromEntries(state.accounts.map(a=>[a.id,`${a.bank}·${a.name}`]));
-      const list = state.txs.filter(t=>(t.date||"").startsWith(m)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-      document.getElementById("txList").innerHTML = list.length ? list.map(t=>{
-        const inc = t.type==="income";
-        return `<div class="item">
-          <div><div class="title">${inc?"수입":"지출"}${t.category?` · ${esc(t.category)}`:""}${t.memo?` · ${esc(t.memo)}`:""}</div><div class="meta">${esc(t.date)} · ${esc(map[t.accountId]||"미지정")}</div></div>
-          <div class="right"><span class="${inc?"inc":"exp"}"><strong>${inc?"+":"-"}${krw(t.amount)}</strong></span><button type="button" class="danger" onclick="delTx('${t.id}')">삭제</button></div>
-        </div>`;
-      }).join("") : `<div class="empty">${m} 내역이 없습니다.</div>`;
+      applyFixedExpensesForMonth($('#month').value);
+      fillSelects();
+      renderDash();
+      renderTx();
+      renderSettings();
+      bindMoneyInputs();
     }
 
-    window.editBal = (id) => {
-      const a = state.accounts.find(x=>x.id===id); if(!a) return;
-      const v = prompt("새 잔고(원):", String(a.balance||0)); if(v===null) return;
-      const num = Number(String(v).replace(/,/g,"").trim());
-      if(!Number.isFinite(num)) return alert("숫자를 입력하세요.");
-      a.balance = num; save();
-    };
-    window.delAcc = (id) => { state.accounts = state.accounts.filter(x=>x.id!==id); save(); };
-    window.delFix = (id) => { state.fixedExpenses = state.fixedExpenses.filter(x=>x.id!==id); save(); };
-    window.delTx = (id) => {
-      const t = state.txs.find(x=>x.id===id);
-      if(t?.accountId){ const a = state.accounts.find(x=>x.id===t.accountId); if(a) a.balance = (window.parseCommaNum(a.balance)||0) + (t.type==="income"?-(window.parseCommaNum(t.amount)||0):(window.parseCommaNum(t.amount)||0)); }
-      state.txs = state.txs.filter(x=>x.id!==id); save();
-    };
-
-    document.getElementById("accForm").addEventListener("submit", e => {
-      e.preventDefault();
-      state.accounts.push({ id:uid("a"), bank:accBank.value.trim(), name:accName.value.trim(), balance:window.parseCommaNum(accBal.value)||0 });
-      e.target.reset(); save();
-    });
-    document.getElementById("fixForm").addEventListener("submit", e => {
-      e.preventDefault();
-      state.fixedExpenses.push({ id:uid("f"), title:fixTitle.value.trim(), day:Number(fixDay.value)||1, amount:window.parseCommaNum(fixAmt.value)||0 });
-      e.target.reset(); save();
-    });
-    document.getElementById("txForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const type=txType.value, date=txDate.value||today(), amt=window.parseCommaNum(txAmt.value)||0, accId=txAcc.value;
-      state.txs.push({ id:uid("t"), type, date, amount:amt, accountId:accId, category:txCat.value.trim(), memo:txMemo.value.trim() });
-      const a = state.accounts.find(x=>x.id===accId); if(a) a.balance = (window.parseCommaNum(a.balance)||0) + (type==="income"?amt:-amt);
-      txAmt.value=""; txMemo.value=""; save();
-    });
-    monthInput.addEventListener("change", render);
-
-    document.getElementById("exportBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify({ app:"Thatgirllife-mate", exportedAt:new Date().toISOString(), data:state }, null, 2)], { type:"application/json" });
-      const u = URL.createObjectURL(blob); const a = document.createElement("a");
-      a.href=u; a.download=`thatgirllife-mate-${today()}.json`; a.click(); URL.revokeObjectURL(u);
-    });
-    const fileInput = document.getElementById("fileInput");
-    document.getElementById("importBtn").addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", async e => {
-      const f = e.target.files?.[0]; if(!f) return;
-      try {
-        const p = JSON.parse(await f.text()); const d = p?.data && typeof p.data==="object" ? p.data : p;
-        state = { accounts:Array.isArray(d.accounts)?d.accounts:[], fixedExpenses:Array.isArray(d.fixedExpenses)?d.fixedExpenses:[], txs:Array.isArray(d.txs)?d.txs:[] };
-        save(); alert("가져오기 완료");
-      } catch { alert("JSON 형식을 확인하세요."); } finally { e.target.value=""; }
-    });
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      if(!confirm("초기화할까요?")) return;
-      state = structuredClone(DEF); save();
-    });
-
-    render();
+    const today = todayStr();
+    $('#month').value = today.slice(0, 7);
+    $('#tDate').value = today;
+    $('#tCat').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+    $('#fCat').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+    $('#month').onchange = render;
+    $('#fOwner').onchange = renderTx;
+    $('#fQ').oninput = renderTx;
+    $('#tPay').onchange = updatePreview;
+    loadInitial();
   </script>
-
-<script id="commaOnlyInputScript">
-(function(){
-  window.parseCommaNum = function(val) {
-    const cleaned = String(val ?? "").replace(/[^0-9-]/g, "");
-    const n = Number(cleaned);
-    return Number.isFinite(n) ? n : 0;
-  };
-  window.formatCommaOnly = function(val) {
-    const raw = String(val ?? "").replace(/[^0-9-]/g, "");
-    if (!raw || raw === "-") return raw;
-    const neg = raw.startsWith("-");
-    const digits = raw.replace(/-/g, "").replace(/^0+(?=\d)/, "");
-    if (!digits) return neg ? "-" : "";
-    return (neg ? "-" : "") + Number(digits).toLocaleString("ko-KR");
-  };
-  function isMoneyField(el) {
-    if (!el || el.tagName !== "INPUT") return false;
-    const type = (el.getAttribute("type") || "").toLowerCase();
-    if (["date", "month", "file", "color", "checkbox", "hidden", "radio", "range"].includes(type)) return false;
-    const id = (el.id || "").toLowerCase();
-    const ph = (el.placeholder || "").toLowerCase();
-    const lbl = (el.getAttribute("aria-label") || "").toLowerCase();
-    const hint = id + " " + ph + " " + lbl;
-    return /amt|amount|bal|balance|gross|hourly|ded30|ded31|goalamount|금액|잔고|월급|시급|차감/.test(hint);
-  }
-  function bindComma(el) {
-    if (!isMoneyField(el) || el.dataset.commaBound === "1") return;
-    el.dataset.commaBound = "1";
-    if ((el.type || "").toLowerCase() === "number") {
-      el.type = "text";
-      el.inputMode = "numeric";
-    }
-    const onInput = () => {
-      const formatted = window.formatCommaOnly(el.value);
-      if (el.value !== formatted) el.value = formatted;
-    };
-    el.addEventListener("input", onInput);
-    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
-    Object.defineProperty(el, "value", {
-      get() { return desc.get.call(this); },
-      set(v) { desc.set.call(this, window.formatCommaOnly(v)); },
-      configurable: true
-    });
-    if (el.value) onInput();
-  }
-  function scan() {
-    document.querySelectorAll("input").forEach(bindComma);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan);
-  else scan();
-  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
-})();
-</script>
-
 </body>
 </html>
