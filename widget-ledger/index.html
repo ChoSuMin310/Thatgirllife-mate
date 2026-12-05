@@ -6,7 +6,7 @@
   <title>가계부 위젯</title>
   <style>
     body { margin:0; padding:14px; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; background:#111318; color:#f3f4f6; }
-    .box { max-width:380px; margin:0 auto; background:#1b1f27; border:1px solid #2c3240; border-radius:16px; padding:16px; }
+    .box { max-width:390px; margin:0 auto; background:#1b1f27; border:1px solid #2c3240; border-radius:16px; padding:16px; }
     .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
     .title { font-weight:700; font-size:15px; }
     .link { font-size:12px; color:#93c5fd; text-decoration:none; }
@@ -23,11 +23,15 @@
   <div class="box">
     <div class="top">
       <span class="title">가계부 위젯</span>
-      <a class="link" href="../web-ledger/index.html">전체 가계부 ↗</a>
+      <a class="link" href="../web-ledger/index.html">기본 웹사이트 ↗</a>
     </div>
     <div class="grid">
       <div class="tile"><div class="lbl">현재 총 잔고</div><div id="wBal" class="num">₩0</div></div>
-      <div class="tile"><div class="lbl">다음 달 예상</div><div id="wNext" class="num" style="color:#34d399;">₩0</div></div>
+      <div class="tile"><div class="lbl">이번 달 지출 / 고정</div><div id="wExp" class="num" style="color:#f87171;">₩0</div></div>
+    </div>
+    <div class="tile" style="margin-bottom:12px;">
+      <div class="lbl">다음 달 예상 잔고</div>
+      <div id="wNext" class="num" style="color:#34d399;">₩0</div>
     </div>
     <form id="qForm">
       <input id="qAmt" type="number" placeholder="빠른 지출(원)" required />
@@ -43,8 +47,11 @@
       const d = getD();
       const bal = d.accounts.reduce((s,a)=>s+(Number(a.balance)||0),0);
       const fix = d.fixedExpenses.reduce((s,f)=>s+(Number(f.amount)||0),0);
+      const ym = new Date().toISOString().slice(0,7);
+      const exp = d.txs.filter(t=>(t.date||"").startsWith(ym)&&t.type==="expense").reduce((s,t)=>s+(Number(t.amount)||0),0);
       document.getElementById("wBal").textContent = krw(bal);
-      document.getElementById("wNext").textContent = krw(bal - fix);
+      document.getElementById("wExp").textContent = `${krw(exp)} / ${krw(fix)}`;
+      document.getElementById("wNext").textContent = krw(bal - exp - fix);
     }
     document.getElementById("qForm").addEventListener("submit", e => {
       e.preventDefault();
