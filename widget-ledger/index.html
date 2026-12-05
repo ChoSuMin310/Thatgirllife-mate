@@ -1,418 +1,418 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>가계부 위젯</title>
-  <style>
-    body { margin:0; padding:14px; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; background:#111318; color:#f3f4f6; }
-    .box { max-width:410px; margin:0 auto; background:#1b1f27; border:1px solid #2c3240; border-radius:16px; padding:16px; position:relative; }
-    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; }
-    .title-wrap { display:flex; align-items:center; gap:6px; }
-    .title { font-weight:700; font-size:15px; }
-    .info-btn {
-      width:20px; height:20px; border-radius:999px; border:1px solid #4b5563;
-      background:#13161c; color:#e5e7eb; font-size:12px; font-weight:700;
-      display:inline-flex; align-items:center; justify-content:center;
-      cursor:pointer; padding:0; line-height:1;
-    }
-    .info-btn:hover { border-color:#93c5fd; color:#93c5fd; }
-    .guide-box {
-      display:none; background:#12151b; border:1px solid #2e3544;
-      border-radius:12px; padding:10px 12px; margin-bottom:10px;
-      font-size:12px; color:#d1d5db; line-height:1.55;
-    }
-    .guide-box.open { display:block; }
-    .guide-box div { margin-bottom:4px; }
-    .guide-box div:last-child { margin-bottom:0; }
-    .link { font-size:12px; color:#93c5fd; text-decoration:none; }
-    .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
-    .tile { background:#13161c; border:1px solid #282e3b; border-radius:12px; padding:10px; }
-    .lbl { font-size:11px; color:#9ca3af; }
-    .num { font-size:15px; font-weight:700; margin-top:2px; }
-    form { display:flex; flex-direction:column; gap:8px; }
-    .row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-    .row3 { display:grid; grid-template-columns:1.1fr 1.4fr auto; gap:6px; align-items:center; }
-    input, select { width:100%; box-sizing:border-box; padding:8px 10px; border-radius:10px; border:1px solid #2e3544; background:#12151b; color:#fff; font-size:13px; }
-    button.submit-btn { padding:8px 12px; border-radius:10px; border:none; background:#3b82f6; color:#fff; font-weight:700; cursor:pointer; font-size:13px; white-space:nowrap; }
-    .hint { font-size:11px; color:#9ca3af; line-height:1.45; min-height:16px; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>가계부 위젯</title>
+<style>
+body { margin:0; padding:14px; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; background:#111318; color:#f3f4f6; }
+.box { max-width:410px; margin:0 auto; background:#1b1f27; border:1px solid #2c3240; border-radius:16px; padding:16px; position:relative; }
+.top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; }
+.title-wrap { display:flex; align-items:center; gap:6px; }
+.title { font-weight:700; font-size:15px; }
+.info-btn {
+  width:20px; height:20px; border-radius:999px; border:1px solid #4b5563;
+  background:#13161c; color:#e5e7eb; font-size:12px; font-weight:700;
+  display:inline-flex; align-items:center; justify-content:center;
+  cursor:pointer; padding:0; line-height:1;
+}
+.info-btn:hover { border-color:#93c5fd; color:#93c5fd; }
+.guide-box {
+  display:none; background:#12151b; border:1px solid #2e3544;
+  border-radius:12px; padding:10px 12px; margin-bottom:10px;
+  font-size:12px; color:#d1d5db; line-height:1.55;
+}
+.guide-box.open { display:block; }
+.guide-box div { margin-bottom:4px; }
+.guide-box div:last-child { margin-bottom:0; }
+.link { font-size:12px; color:#93c5fd; text-decoration:none; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+.tile { background:#13161c; border:1px solid #282e3b; border-radius:12px; padding:10px; }
+.lbl { font-size:11px; color:#9ca3af; }
+.num { font-size:15px; font-weight:700; margin-top:2px; }
+form { display:flex; flex-direction:column; gap:8px; }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.row3 { display:grid; grid-template-columns:1.1fr 1.4fr auto; gap:6px; align-items:center; }
+input, select { width:100%; box-sizing:border-box; padding:8px 10px; border-radius:10px; border:1px solid #2e3544; background:#12151b; color:#fff; font-size:13px; }
+button.submit-btn { padding:8px 12px; border-radius:10px; border:none; background:#3b82f6; color:#fff; font-weight:700; cursor:pointer; font-size:13px; white-space:nowrap; }
+.hint { font-size:11px; color:#9ca3af; line-height:1.45; min-height:16px; }
+</style>
 </head>
 <body>
-  <div class="box">
-    <div class="top">
-      <div class="title-wrap">
-        <span class="title">가계부 위젯</span>
-        <button type="button" class="info-btn" id="infoBtn" title="사용 설명서" aria-label="사용 설명서">i</button>
-      </div>
-      <a class="link" href="../web-ledger/index.html">기본 웹사이트 ↗</a>
-    </div>
-
-    <div id="guideBox" class="guide-box">
-      <div><strong>가계부 위젯 안내</strong></div>
-      <div>• <strong>현재 총 잔고:</strong> 총 잔고에서 제외 설정한 저축 계좌를 뺀 실제 통장 잔액 합계입니다.</div>
-      <div>• <strong>이번 달 지출 / 고정:</strong> 카드값·현금 등 소비 지출과, 카드 정기결제와 중복되지 않는 고정 지출을 보여줍니다.</div>
-      <div>• <strong>다음 달 예상 잔고:</strong> 현재 총 잔고에서 다음 달 나갈 확정 예정액(카드 결제 예정액·중복 없는 고정지출)을 빼고, 공제 반영된 예상 급여를 더해 계산합니다.</div>
-      <div>• <strong>입력 규칙:</strong> 숫자만 적으면 지출(3자리 쉼표 자동), <code>+</code>를 붙이면 수입이며 메모 첫 단어는 사용처·뒤 내용은 구매내역으로 자동 분류됩니다.</div>
-    </div>
-
-    <div class="grid">
-      <div class="tile"><div class="lbl">현재 총 잔고</div><div id="wBal" class="num">₩0</div></div>
-      <div class="tile"><div class="lbl">이번 달 지출 / 고정</div><div id="wExp" class="num" style="color:#f87171;">₩0</div></div>
-    </div>
-    <div class="tile" style="margin-bottom:10px;">
-      <div class="lbl">다음 달 예상 잔고</div>
-      <div id="wNext" class="num" style="color:#34d399;">₩0</div>
-    </div>
-
-    <form id="qForm">
-      <div class="row2">
-        <select id="qMethod" aria-label="결제수단"></select>
-        <input id="qAmt" type="text" inputmode="numeric" placeholder="금액" required />
-      </div>
-      <div class="row3">
-        <input id="qMemo" type="text" placeholder="메모" />
-        <span id="qParsePreview" class="hint"></span>
-        <button type="submit" class="submit-btn">기록</button>
-      </div>
-    </form>
+<div class="box">
+<div class="top">
+  <div class="title-wrap">
+    <span class="title">가계부 위젯</span>
+    <button type="button" class="info-btn" id="infoBtn" title="사용 설명서" aria-label="사용 설명서">i</button>
   </div>
+  <a class="link" href="../web-ledger/index.html">기본 웹사이트 ↗</a>
+</div>
 
-  <script>
-    const V3_KEY = "myLedger2027_v3";
-    const SHARED_KEY = "thatgirllife_mate_ledger_v1";
-    const MAIN_KEY = "thatgirllife_mate_main_v1";
-    const krw = (n) => `${Number(n)<0?"-":""}₩${Math.abs(Math.round(Number(n)||0)).toLocaleString("ko-KR")}`;
-    const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
+<div id="guideBox" class="guide-box">
+  <div><strong>가계부 위젯 안내</strong></div>
+  <div>• <strong>현재 총 잔고:</strong> 총 잔고에서 제외 설정한 저축 계좌를 뺀 실제 통장 잔액 합계입니다.</div>
+  <div>• <strong>이번 달 지출 / 고정:</strong> 카드값·현금 등 소비 지출과, 카드 정기결제와 중복되지 않는 고정 지출을 보여줍니다.</div>
+  <div>• <strong>다음 달 예상 잔고:</strong> 현재 총 잔고에서 다음 달 나갈 확정 예정액(카드 결제 예정액·중복 없는 고정지출)을 빼고, 공제 반영된 예상 급여를 더해 계산합니다.</div>
+  <div>• <strong>입력 규칙:</strong> 숫자만 적으면 지출(3자리 쉼표 자동), <code>+</code>를 붙이면 수입이며 메모 첫 단어는 사용처·뒤 내용은 구매내역으로 자동 분류됩니다.</div>
+</div>
 
-    function shortBankName(bank) {
-      const b = String(bank || "").trim();
-      const map = {
-        "국민은행": "국민", "KB국민은행": "국민",
-        "우리은행": "우리",
-        "카카오뱅크": "카뱅",
-        "토스뱅크": "토스",
-        "신한은행": "신한",
-        "농협은행": "농협", "NH농협은행": "농협",
-        "하나은행": "하나",
-        "기업은행": "기업", "IBK기업은행": "기업",
-        "새마을금고": "새마을",
-        "수협은행": "수협",
-        "우체국": "우체국"
-      };
-      if (map[b]) return map[b];
-      return b.replace(/(은행|뱅크)$/g, "") || "통장";
+<div class="grid">
+  <div class="tile"><div class="lbl">현재 총 잔고</div><div id="wBal" class="num">₩0</div></div>
+  <div class="tile"><div class="lbl">이번 달 지출 / 고정</div><div id="wExp" class="num" style="color:#f87171;">₩0</div></div>
+</div>
+<div class="tile" style="margin-bottom:10px;">
+  <div class="lbl">다음 달 예상 잔고</div>
+  <div id="wNext" class="num" style="color:#34d399;">₩0</div>
+</div>
+
+<form id="qForm">
+  <div class="row2">
+    <select id="qMethod" aria-label="결제수단"></select>
+    <input id="qAmt" type="text" inputmode="numeric" placeholder="금액" required />
+  </div>
+  <div class="row3">
+    <input id="qMemo" type="text" placeholder="메모" />
+    <span id="qParsePreview" class="hint"></span>
+    <button type="submit" class="submit-btn">기록</button>
+  </div>
+</form>
+</div>
+
+<script>
+const V3_KEY = "myLedger2027_v3";
+const SHARED_KEY = "thatgirllife_mate_ledger_v1";
+const MAIN_KEY = "thatgirllife_mate_main_v1";
+const krw = (n) => `${Number(n)<0?"-":""}₩${Math.abs(Math.round(Number(n)||0)).toLocaleString("ko-KR")}`;
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
+
+function shortBankName(bank) {
+  const b = String(bank || "").trim();
+  const map = {
+    "국민은행": "국민", "KB국민은행": "국민",
+    "우리은행": "우리",
+    "카카오뱅크": "카뱅",
+    "토스뱅크": "토스",
+    "신한은행": "신한",
+    "농협은행": "농협", "NH농협은행": "농협",
+    "하나은행": "하나",
+    "기업은행": "기업", "IBK기업은행": "기업",
+    "새마을금고": "새마을",
+    "수협은행": "수협",
+    "우체국": "우체국"
+  };
+  if (map[b]) return map[b];
+  return b.replace(/(은행|뱅크)$/g, "") || "통장";
+}
+
+function last4Digits(raw) {
+  const digits = String(raw || "").replace(/[^0-9]/g, "");
+  return digits.length >= 4 ? digits.slice(-4) : digits;
+}
+
+function getAccountAlias(a) {
+  if (!a) return "";
+  if (typeof a.alias === "string" && a.alias.trim()) return a.alias.trim();
+  const n = String(a.name || "").trim();
+  if (n && !/^[0-9-]{6,}$/.test(n)) return n;
+  return "";
+}
+
+function getAccountNumber(a) {
+  if (!a) return "";
+  if (typeof a.accountNumber === "string" && a.accountNumber.trim()) return a.accountNumber.trim();
+  const n = String(a.name || "").trim();
+  if (/^[0-9-]{6,}$/.test(n)) return n;
+  return String(a.num || "").trim();
+}
+
+function fullAccountOptionLabel(a) {
+  if (!a) return "통장";
+  const bank = String(a.bank || "").trim();
+  const alias = getAccountAlias(a);
+  const acct = getAccountNumber(a);
+  return [bank, alias, acct].filter(Boolean).join(" · ") || "통장";
+}
+
+function compactAccountLabel(a) {
+  if (!a) return "통장";
+  const bankShort = shortBankName(a.bank);
+  const alias = getAccountAlias(a);
+  if (alias) return `${bankShort} · ${alias}`;
+  const tail = last4Digits(getAccountNumber(a)) || last4Digits(a.name) || last4Digits(a.num);
+  return tail ? `${bankShort} ${tail}` : bankShort;
+}
+
+document.getElementById("infoBtn").addEventListener("click", () => {
+  document.getElementById("guideBox").classList.toggle("open");
+});
+
+function formatSignedComma(raw) {
+  const s = String(raw ?? "").trim();
+  const isIncome = s.startsWith("+");
+  const digits = s.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+  if (!digits) return isIncome ? "+" : "";
+  return (isIncome ? "+" : "") + Number(digits).toLocaleString("ko-KR");
+}
+
+function parseSignedAmount(raw) {
+  const s = String(raw ?? "").trim();
+  const isIncome = s.startsWith("+");
+  const num = Number(s.replace(/[^0-9]/g, "")) || 0;
+  return { type: isIncome ? "income" : "expense", amount: num };
+}
+
+function classifyMemo(memoText) {
+  const raw = String(memoText || "").trim();
+  if (!raw) {
+    return { merchant: "간편기록", items: "", category: "기타" };
+  }
+  const parts = raw.split(/\s+/);
+  const merchant = parts[0] || "간편기록";
+  const items = parts.slice(1).join(" ").trim();
+  const full = `${merchant} ${items}`.toLowerCase();
+
+  const rules = [
+    { cat: "카페·간식", keys: ["커피", "카페", "아메리카노", "라떼", "빵", "디저트", "케이크", "아이스크림", "껌", "초콜릿", "과자", "스타벅스", "메가커피", "컴포즈"] },
+    { cat: "식비", keys: ["삼각김밥", "도시락", "김밥", "밥", "라면", "국밥", "치킨", "피자", "버거", "식사", "점심", "저녁", "아침", "음료", "물", "하늘보리", "씨유", "cu", "gs25", "지에스", "세븐일레븐", "이마트24", "편의점", "마트"] },
+    { cat: "교통", keys: ["버스", "지하철", "택시", "기차", "주유", "하이패스", "주차", "카카오t", "따릉이"] },
+    { cat: "쇼핑", keys: ["옷", "상의", "하의", "바지", "셔츠", "신발", "가방", "모자", "무신사", "올리브영", "쿠팡", "쇼핑"] },
+    { cat: "생활용품", keys: ["휴지", "세제", "샴푸", "치약", "수건", "다이소", "생활용품"] },
+    { cat: "통신", keys: ["통신비", "요금제", "skt", "kt", "lgu", "알뜰폰"] },
+    { cat: "구독", keys: ["넷플릭스", "유튜브", "스포티파이", "구독", "멤버십", "icloud"] },
+    { cat: "의료", keys: ["병원", "약국", "치과", "진료", "약"] },
+    { cat: "문화·여가", keys: ["영화", "공연", "전시", "게임", "노래방", "여행"] }
+  ];
+
+  let category = "기타";
+  for (const r of rules) {
+    if (r.keys.some(k => full.includes(k))) {
+      category = r.cat;
+      break;
     }
+  }
+  return { merchant, items, category };
+}
 
-    function last4Digits(raw) {
-      const digits = String(raw || "").replace(/[^0-9]/g, "");
-      return digits.length >= 4 ? digits.slice(-4) : digits;
+function loadCombined() {
+  let v3 = null;
+  try { v3 = JSON.parse(localStorage.getItem(V3_KEY) || "null"); } catch {}
+  let sh = null;
+  try { sh = JSON.parse(localStorage.getItem(SHARED_KEY) || "null"); } catch {}
+
+  const accounts = Array.isArray(v3?.accounts) && v3.accounts.length
+    ? v3.accounts
+    : (Array.isArray(sh?.accounts) ? sh.accounts : []);
+  const cards = Array.isArray(v3?.cards) ? v3.cards : [];
+  const wallets = Array.isArray(v3?.wallets) ? v3.wallets : [];
+  const fixedExpenses = Array.isArray(v3?.fixedExpenses) && v3.fixedExpenses.length
+    ? v3.fixedExpenses
+    : (Array.isArray(sh?.fixedExpenses) ? sh.fixedExpenses : []);
+  const txs = Array.isArray(v3?.txs) && v3.txs.length
+    ? v3.txs
+    : (Array.isArray(sh?.txs) ? sh.txs : []);
+
+  return {
+    v3: {
+      accounts,
+      cards,
+      wallets,
+      fixedExpenses,
+      txs,
+      starred: Array.isArray(v3?.starred) ? v3.starred : []
+    },
+    sh: sh || {}
+  };
+}
+
+function saveCombined(v3, sh) {
+  localStorage.setItem(V3_KEY, JSON.stringify(v3));
+  const fixSum = v3.fixedExpenses.reduce((s, f) => s + (Number(f.amount) || 0), 0);
+  localStorage.setItem(SHARED_KEY, JSON.stringify({
+    ...sh,
+    accounts: v3.accounts.map(a => ({
+      id: a.id, bank: a.bank,
+      name: getAccountAlias(a) || getAccountNumber(a) || a.name || "",
+      alias: getAccountAlias(a),
+      accountNumber: getAccountNumber(a),
+      owner: a.owner || "나",
+      balance: Number(a.balance) || 0,
+      excludeFromTotal: !!a.excludeFromTotal
+    })),
+    fixedExpenses: v3.fixedExpenses.map(f => ({ id: f.id, title: f.name || f.title || "", day: Number(f.day) || 1, amount: Number(f.amount) || 0, payKind: f.payKind || "acc", payId: f.payId || "" })),
+    txs: v3.txs.map(t => ({
+      id: t.id,
+      type: t.type || "expense",
+      date: t.date,
+      amount: Number(t.amount) || 0,
+      accountId: t.accountId || "",
+      cardId: t.cardId || null,
+      category: t.category || "",
+      merchant: t.merchant || "",
+      memo: t.memo || ""
+    })),
+    fixedTotal: fixSum
+  }));
+}
+
+function getExpectedNextSalary() {
+  try {
+    const main = JSON.parse(localStorage.getItem(MAIN_KEY) || "null");
+    const s = main?.settings;
+    if (!s) return 0;
+    if (s.payMode === "hourly") {
+      return Math.round((Number(s.hourlyRate) || 0) * 8 * 22);
     }
+    const gross = Number(s.grossMonthly) || 0;
+    if (s.payMode === "tax33") return Math.round(gross * (1 - 0.033));
+    if (s.payMode === "ins4") return gross === 2299000 ? 2091940 : Math.round(gross * 0.9099);
+    return Math.round(gross);
+  } catch {
+    return 0;
+  }
+}
 
-    function getAccountAlias(a) {
-      if (!a) return "";
-      if (typeof a.alias === "string" && a.alias.trim()) return a.alias.trim();
-      const n = String(a.name || "").trim();
-      if (n && !/^[0-9-]{6,}$/.test(n)) return n;
-      return "";
-    }
+function renderMethods(v3) {
+  const sel = document.getElementById("qMethod");
+  const prev = sel.value;
 
-    function getAccountNumber(a) {
-      if (!a) return "";
-      if (typeof a.accountNumber === "string" && a.accountNumber.trim()) return a.accountNumber.trim();
-      const n = String(a.name || "").trim();
-      if (/^[0-9-]{6,}$/.test(n)) return n;
-      return String(a.num || "").trim();
-    }
+  const items = [
+    { value: "etc:", label: "기타", full: "기타" },
+    ...v3.accounts.map(a => ({
+      value: "acc:" + a.id,
+      label: compactAccountLabel(a),
+      full: fullAccountOptionLabel(a)
+    })),
+    ...v3.cards.map(c => ({
+      value: "card:" + c.id,
+      label: c.name,
+      full: c.name + (c.type ? " (" + c.type + ")" : "")
+    }))
+  ];
 
-    function fullAccountOptionLabel(a) {
-      if (!a) return "통장";
-      const bank = String(a.bank || "").trim();
-      const alias = getAccountAlias(a);
-      const acct = getAccountNumber(a);
-      return [bank, alias, acct].filter(Boolean).join(" · ") || "통장";
-    }
+  sel.innerHTML = items.map(it =>
+    `<option value="${it.value}" title="${it.full.replace(/"/g, "&quot;")}">${it.label}</option>`
+  ).join("");
 
-    function compactAccountLabel(a) {
-      if (!a) return "통장";
-      const bankShort = shortBankName(a.bank);
-      const alias = getAccountAlias(a);
-      if (alias) return `${bankShort} · ${alias}`;
-      const tail = last4Digits(getAccountNumber(a));
-      return tail ? `${bankShort} ${tail}` : bankShort;
-    }
+  if (items.some(it => it.value === prev)) sel.value = prev;
+  else if (items.length > 1) sel.value = items[1].value;
 
-    document.getElementById("infoBtn").addEventListener("click", () => {
-      document.getElementById("guideBox").classList.toggle("open");
-    });
+  const cur = items.find(it => it.value === sel.value);
+  sel.title = cur ? cur.full : "기타";
+}
 
-    function formatSignedComma(raw) {
-      const s = String(raw ?? "").trim();
-      const isIncome = s.startsWith("+");
-      const digits = s.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
-      if (!digits) return isIncome ? "+" : "";
-      return (isIncome ? "+" : "") + Number(digits).toLocaleString("ko-KR");
-    }
+function updatePreviewText() {
+  const parsed = parseSignedAmount(document.getElementById("qAmt").value);
+  const info = classifyMemo(document.getElementById("qMemo").value);
+  const kindLabel = parsed.type === "income" ? "수입" : "지출";
+  const amtLabel = krw(parsed.amount);
+  const detail = info.items ? `${info.merchant} · ${info.items}` : info.merchant;
+  document.getElementById("qParsePreview").textContent = `${kindLabel} ${amtLabel} · ${detail} · ${info.category}`;
+}
 
-    function parseSignedAmount(raw) {
-      const s = String(raw ?? "").trim();
-      const isIncome = s.startsWith("+");
-      const num = Number(s.replace(/[^0-9]/g, "")) || 0;
-      return { type: isIncome ? "income" : "expense", amount: num };
-    }
+function render() {
+  const { v3 } = loadCombined();
+  renderMethods(v3);
 
-    function classifyMemo(memoText) {
-      const raw = String(memoText || "").trim();
-      if (!raw) {
-        return { merchant: "간편기록", items: "", category: "기타" };
+  const includedAccounts = v3.accounts.filter(a => !a.excludeFromTotal);
+  const bal = includedAccounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  const ym = today().slice(0, 7);
+  const monthExpTxs = v3.txs.filter(t => String(t.date || "").startsWith(ym) && (t.type || "expense") === "expense");
+  const monthSpend = monthExpTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+  const nonCardFixed = v3.fixedExpenses
+    .filter(f => f.payKind !== "card")
+    .reduce((s, f) => s + (Number(f.amount) || 0), 0);
+
+  const cardScheduled = monthExpTxs
+    .filter(t => {
+      const c = t.cardId ? v3.cards.find(x => x.id === t.cardId) : null;
+      return c && c.type === "신용";
+    })
+    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+  const fixedAlreadyInMonth = monthExpTxs
+    .filter(t => !!t.fixedId && (!t.cardId || v3.cards.find(x => x.id === t.cardId)?.type !== "신용"))
+    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+  const upcomingOutflow = cardScheduled + Math.max(0, nonCardFixed - fixedAlreadyInMonth);
+  const expectedSalary = getExpectedNextSalary();
+  const nextBal = bal - upcomingOutflow + expectedSalary;
+
+  document.getElementById("wBal").textContent = krw(bal);
+  document.getElementById("wExp").textContent = `${krw(monthSpend)} / ${krw(nonCardFixed)}`;
+  document.getElementById("wNext").textContent = krw(nextBal);
+  updatePreviewText();
+}
+
+const qMethodEl = document.getElementById("qMethod");
+qMethodEl.addEventListener("change", () => {
+  const opt = qMethodEl.options[qMethodEl.selectedIndex];
+  qMethodEl.title = opt ? opt.title : "기타";
+});
+
+const qAmtEl = document.getElementById("qAmt");
+qAmtEl.addEventListener("input", () => {
+  const f = formatSignedComma(qAmtEl.value);
+  if (qAmtEl.value !== f) qAmtEl.value = f;
+  updatePreviewText();
+});
+document.getElementById("qMemo").addEventListener("input", updatePreviewText);
+
+document.getElementById("qForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const { v3, sh } = loadCombined();
+  const { type, amount } = parseSignedAmount(qAmtEl.value);
+  if (amount <= 0) return;
+
+  const info = classifyMemo(document.getElementById("qMemo").value);
+  const [kind, targetId] = (qMethodEl.value || "etc:").split(":");
+  const delta = type === "income" ? amount : -amount;
+
+  let accountId = "";
+  let cardId = null;
+
+  if (kind === "card") {
+    const c = v3.cards.find(x => x.id === targetId);
+    if (c) {
+      cardId = c.id;
+      accountId = c.accountId || "";
+      if (c.type !== "신용" && accountId) {
+        const a = v3.accounts.find(x => x.id === accountId);
+        if (a) a.balance = (Number(a.balance) || 0) + delta;
       }
-      const parts = raw.split(/\s+/);
-      const merchant = parts[0] || "간편기록";
-      const items = parts.slice(1).join(" ").trim();
-      const full = `${merchant} ${items}`.toLowerCase();
-
-      const rules = [
-        { cat: "카페·간식", keys: ["커피", "카페", "아메리카노", "라떼", "빵", "디저트", "케이크", "아이스크림", "껌", "초콜릿", "과자", "스타벅스", "메가커피", "컴포즈"] },
-        { cat: "식비", keys: ["삼각김밥", "도시락", "김밥", "밥", "라면", "국밥", "치킨", "피자", "버거", "식사", "점심", "저녁", "아침", "음료", "물", "하늘보리", "씨유", "cu", "gs25", "지에스", "세븐일레븐", "이마트24", "편의점", "마트"] },
-        { cat: "교통", keys: ["버스", "지하철", "택시", "기차", "주유", "하이패스", "주차", "카카오t", "따릉이"] },
-        { cat: "쇼핑", keys: ["옷", "상의", "하의", "바지", "셔츠", "신발", "가방", "모자", "무신사", "올리브영", "쿠팡", "쇼핑"] },
-        { cat: "생활용품", keys: ["휴지", "세제", "샴푸", "치약", "수건", "다이소", "생활용품"] },
-        { cat: "통신", keys: ["통신비", "요금제", "skt", "kt", "lgu", "알뜰폰"] },
-        { cat: "구독", keys: ["넷플릭스", "유튜브", "스포티파이", "구독", "멤버십", "icloud"] },
-        { cat: "의료", keys: ["병원", "약국", "치과", "진료", "약"] },
-        { cat: "문화·여가", keys: ["영화", "공연", "전시", "게임", "노래방", "여행"] }
-      ];
-
-      let category = "기타";
-      for (const r of rules) {
-        if (r.keys.some(k => full.includes(k))) {
-          category = r.cat;
-          break;
-        }
-      }
-      return { merchant, items, category };
     }
-
-    function loadCombined() {
-      let v3 = null;
-      try { v3 = JSON.parse(localStorage.getItem(V3_KEY) || "null"); } catch {}
-      let sh = null;
-      try { sh = JSON.parse(localStorage.getItem(SHARED_KEY) || "null"); } catch {}
-
-      const accounts = Array.isArray(v3?.accounts) && v3.accounts.length
-        ? v3.accounts
-        : (Array.isArray(sh?.accounts) ? sh.accounts : []);
-      const cards = Array.isArray(v3?.cards) ? v3.cards : [];
-      const wallets = Array.isArray(v3?.wallets) ? v3.wallets : [];
-      const fixedExpenses = Array.isArray(v3?.fixedExpenses) && v3.fixedExpenses.length
-        ? v3.fixedExpenses
-        : (Array.isArray(sh?.fixedExpenses) ? sh.fixedExpenses : []);
-      const txs = Array.isArray(v3?.txs) && v3.txs.length
-        ? v3.txs
-        : (Array.isArray(sh?.txs) ? sh.txs : []);
-
-      return {
-        v3: {
-          accounts,
-          cards,
-          wallets,
-          fixedExpenses,
-          txs,
-          starred: Array.isArray(v3?.starred) ? v3.starred : []
-        },
-        sh: sh || {}
-      };
+  } else if (kind === "acc") {
+    const a = v3.accounts.find(x => x.id === targetId);
+    if (a) {
+      accountId = a.id;
+      a.balance = (Number(a.balance) || 0) + delta;
     }
+  } else if (v3.accounts[0]) {
+    accountId = v3.accounts[0].id;
+    v3.accounts[0].balance = (Number(v3.accounts[0].balance) || 0) + delta;
+  }
 
-    function saveCombined(v3, sh) {
-      localStorage.setItem(V3_KEY, JSON.stringify(v3));
-      const fixSum = v3.fixedExpenses.reduce((s, f) => s + (Number(f.amount) || 0), 0);
-      localStorage.setItem(SHARED_KEY, JSON.stringify({
-        ...sh,
-        accounts: v3.accounts.map(a => ({
-          id: a.id, bank: a.bank,
-          name: getAccountAlias(a) || getAccountNumber(a) || a.name || "",
-          alias: getAccountAlias(a),
-          accountNumber: getAccountNumber(a),
-          owner: a.owner || "나",
-          balance: Number(a.balance) || 0,
-          excludeFromTotal: !!a.excludeFromTotal
-        })),
-        fixedExpenses: v3.fixedExpenses.map(f => ({ id: f.id, title: f.name || f.title || "", day: Number(f.day) || 1, amount: Number(f.amount) || 0, payKind: f.payKind || "acc", payId: f.payId || "" })),
-        txs: v3.txs.map(t => ({
-          id: t.id,
-          type: t.type || "expense",
-          date: t.date,
-          amount: Number(t.amount) || 0,
-          accountId: t.accountId || "",
-          cardId: t.cardId || null,
-          category: t.category || "",
-          merchant: t.merchant || "",
-          memo: t.memo || ""
-        })),
-        fixedTotal: fixSum
-      }));
-    }
+  const memoStored = info.items || document.getElementById("qMemo").value.trim();
+  v3.txs.push({
+    id: "t_" + Date.now().toString(36),
+    type,
+    date: today(),
+    amount,
+    merchant: info.merchant,
+    category: type === "income" ? "수입" : info.category,
+    memo: memoStored,
+    cardId,
+    accountId,
+    walletId: null
+  });
 
-    function getExpectedNextSalary() {
-      try {
-        const main = JSON.parse(localStorage.getItem(MAIN_KEY) || "null");
-        const s = main?.settings;
-        if (!s) return 0;
-        if (s.payMode === "hourly") {
-          return Math.round((Number(s.hourlyRate) || 0) * 8 * 22);
-        }
-        const gross = Number(s.grossMonthly) || 0;
-        if (s.payMode === "tax33") return Math.round(gross * (1 - 0.033));
-        if (s.payMode === "ins4") return gross === 2299000 ? 2091940 : Math.round(gross * 0.9099);
-        return Math.round(gross);
-      } catch {
-        return 0;
-      }
-    }
+  saveCombined(v3, sh);
+  qAmtEl.value = "";
+  document.getElementById("qMemo").value = "";
+  render();
+});
 
-    function renderMethods(v3) {
-      const sel = document.getElementById("qMethod");
-      const prev = sel.value;
-
-      const items = [
-        { value: "etc:", label: "기타", full: "기타" },
-        ...v3.accounts.map(a => ({
-          value: "acc:" + a.id,
-          label: compactAccountLabel(a),
-          full: fullAccountOptionLabel(a)
-        })),
-        ...v3.cards.map(c => ({
-          value: "card:" + c.id,
-          label: c.name,
-          full: c.name + (c.type ? " (" + c.type + ")" : "")
-        }))
-      ];
-
-      sel.innerHTML = items.map(it =>
-        `<option value="${it.value}" title="${it.full.replace(/"/g, "&quot;")}">${it.label}</option>`
-      ).join("");
-
-      if (items.some(it => it.value === prev)) sel.value = prev;
-      else if (items.length > 1) sel.value = items[1].value;
-
-      const cur = items.find(it => it.value === sel.value);
-      sel.title = cur ? cur.full : "기타";
-    }
-
-    function updatePreviewText() {
-      const parsed = parseSignedAmount(document.getElementById("qAmt").value);
-      const info = classifyMemo(document.getElementById("qMemo").value);
-      const kindLabel = parsed.type === "income" ? "수입" : "지출";
-      const amtLabel = krw(parsed.amount);
-      const detail = info.items ? `${info.merchant} · ${info.items}` : info.merchant;
-      document.getElementById("qParsePreview").textContent = `${kindLabel} ${amtLabel} · ${detail} · ${info.category}`;
-    }
-
-    function render() {
-      const { v3 } = loadCombined();
-      renderMethods(v3);
-
-      const includedAccounts = v3.accounts.filter(a => !a.excludeFromTotal);
-      const bal = includedAccounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
-      const ym = today().slice(0, 7);
-      const monthExpTxs = v3.txs.filter(t => String(t.date || "").startsWith(ym) && (t.type || "expense") === "expense");
-      const monthSpend = monthExpTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
-
-      const nonCardFixed = v3.fixedExpenses
-        .filter(f => f.payKind !== "card")
-        .reduce((s, f) => s + (Number(f.amount) || 0), 0);
-
-      const cardScheduled = monthExpTxs
-        .filter(t => {
-          const c = t.cardId ? v3.cards.find(x => x.id === t.cardId) : null;
-          return c && c.type === "신용";
-        })
-        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
-
-      const fixedAlreadyInMonth = monthExpTxs
-        .filter(t => !!t.fixedId && (!t.cardId || v3.cards.find(x => x.id === t.cardId)?.type !== "신용"))
-        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
-
-      const upcomingOutflow = cardScheduled + Math.max(0, nonCardFixed - fixedAlreadyInMonth);
-      const expectedSalary = getExpectedNextSalary();
-      const nextBal = bal - upcomingOutflow + expectedSalary;
-
-      document.getElementById("wBal").textContent = krw(bal);
-      document.getElementById("wExp").textContent = `${krw(monthSpend)} / ${krw(nonCardFixed)}`;
-      document.getElementById("wNext").textContent = krw(nextBal);
-      updatePreviewText();
-    }
-
-    const qMethodEl = document.getElementById("qMethod");
-    qMethodEl.addEventListener("change", () => {
-      const opt = qMethodEl.options[qMethodEl.selectedIndex];
-      qMethodEl.title = opt ? opt.title : "기타";
-    });
-
-    const qAmtEl = document.getElementById("qAmt");
-    qAmtEl.addEventListener("input", () => {
-      const f = formatSignedComma(qAmtEl.value);
-      if (qAmtEl.value !== f) qAmtEl.value = f;
-      updatePreviewText();
-    });
-    document.getElementById("qMemo").addEventListener("input", updatePreviewText);
-
-    document.getElementById("qForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const { v3, sh } = loadCombined();
-      const { type, amount } = parseSignedAmount(qAmtEl.value);
-      if (amount <= 0) return;
-
-      const info = classifyMemo(document.getElementById("qMemo").value);
-      const [kind, targetId] = (qMethodEl.value || "etc:").split(":");
-      const delta = type === "income" ? amount : -amount;
-
-      let accountId = "";
-      let cardId = null;
-
-      if (kind === "card") {
-        const c = v3.cards.find(x => x.id === targetId);
-        if (c) {
-          cardId = c.id;
-          accountId = c.accountId || "";
-          if (c.type !== "신용" && accountId) {
-            const a = v3.accounts.find(x => x.id === accountId);
-            if (a) a.balance = (Number(a.balance) || 0) + delta;
-          }
-        }
-      } else if (kind === "acc") {
-        const a = v3.accounts.find(x => x.id === targetId);
-        if (a) {
-          accountId = a.id;
-          a.balance = (Number(a.balance) || 0) + delta;
-        }
-      } else if (v3.accounts[0]) {
-        accountId = v3.accounts[0].id;
-        v3.accounts[0].balance = (Number(v3.accounts[0].balance) || 0) + delta;
-      }
-
-      const memoStored = info.items || document.getElementById("qMemo").value.trim();
-      v3.txs.push({
-        id: "t_" + Date.now().toString(36),
-        type,
-        date: today(),
-        amount,
-        merchant: info.merchant,
-        category: type === "income" ? "수입" : info.category,
-        memo: memoStored,
-        cardId,
-        accountId,
-        walletId: null
-      });
-
-      saveCombined(v3, sh);
-      qAmtEl.value = "";
-      document.getElementById("qMemo").value = "";
-      render();
-    });
-
-    render();
-  </script>
+render();
+</script>
 </body>
 </html>
