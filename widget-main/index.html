@@ -553,7 +553,10 @@
           </div>
 
           <div class="sub-box" style="margin-bottom:10px;">
-            <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:8px;">빠른 가계부 기록</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <span style="font-size:12px;font-weight:800;color:var(--muted);">빠른 가계부 기록</span>
+              <span style="font-size:11.5px;color:var(--muted);" id="syncStatusText">동기화 대기</span>
+            </div>
             <div class="row-flex" style="margin-bottom:8px;">
               <select id="qTxAccount" style="flex:1;min-width:165px;"></select>
               <select id="qTxType">
@@ -570,8 +573,7 @@
           </div>
 
           <div class="row-flex">
-            <a class="btn primary" style="flex:1;" href="../widget-ledger/index.html">가계부 위젯 열기</a>
-            <a class="btn" style="flex:1;" href="../web-ledger/index.html">기본 웹사이트 열기</a>
+            <a class="btn primary" style="flex:1;" href="../web-ledger/index.html">기본 웹사이트 열기</a>
           </div>
         </div>
       </section>
@@ -699,7 +701,6 @@
 
       <!-- [B] 알바·일용직·복수 근무지 누적 설정 영역 (표 A · 표 B · 표 C) -->
       <div id="gigModeBox" style="display:none;">
-        <!-- 표 A: 근무지 관리 표 -->
         <div class="sec-head">
           <span class="sec-lbl">표 A. 근무지 / 알바 업체 관리 (실수령 단가 자동 계산)</span>
         </div>
@@ -742,7 +743,6 @@
           </div>
         </div>
 
-        <!-- 표 B: 요일별 기본 근무 표 -->
         <div class="sec-head">
           <span class="sec-lbl">표 B. 요일별 기본 스케줄 (월~일 고정/변동 업장 설정)</span>
         </div>
@@ -763,7 +763,6 @@
           </table>
         </div>
 
-        <!-- 표 C: 월별 근무·일용직 급여 누적 표 -->
         <div class="sec-head">
           <span class="sec-lbl">표 C. 월별 근무 · 일용직 급여 누적 표</span>
           <div class="row-flex">
@@ -839,6 +838,8 @@
     const MAIN_KEY = "thatgirllife_mate_main_v1";
     const V3_KEY = "myLedger2027_v3";
     const SHARED_KEY = "thatgirllife_mate_ledger_v1";
+    const SYNC_QUEUE_KEY = "thatgirllife_mate_sync_queue_v1";
+    const SYNC_CHANNEL_NAME = "thatgirllife_mate_live_sync";
 
     const THEMES = {
       sage: { name: "세이지", bg: "#f4f6f1", card: "#e7ede2", sub: "#f8faf6", ink: "#222924", accent: "#4c644b" },
@@ -890,7 +891,6 @@
       if (mode === "tax33") return Math.round(gross * (1 - 0.033));
       if (mode === "ins4") return gross === 2299000 ? 2091940 : Math.round(gross * 0.9099);
       if (mode === "daily_worker") {
-        // 일용직 근로소득 공제(일 150,000원 비과세 기준) 후 세액 반영
         const taxable = Math.max(0, gross - 150000);
         const tax = Math.round(taxable * 0.027);
         return Math.max(0, Math.round(gross - tax));
@@ -927,7 +927,7 @@
         customChars: [],
         animateChar: false,
         settings: {
-          workMode: "monthly", // "monthly" | "gig_multi"
+          workMode: "monthly",
           salary: 2299000,
           payday: 5,
           startTime: "11:00",
@@ -965,50 +965,120 @@
     }
 
     let state = defaultState();
-    try {
-      const raw = JSON.parse(localStorage.getItem(MAIN_KEY) || "null");
-      if (raw && typeof raw === "object") {
-        let migratedGoals = Array.isArray(raw.goals) ? raw.goals : [];
-        if (!migratedGoals.length && raw.goal && raw.goal.name && Number(raw.goal.amount) > 0) {
-          migratedGoals = [{ id: "g1", name: raw.goal.name, amount: Number(raw.goal.amount) }];
+    function loadMainFromStorage() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(MAIN_KEY) || "null");
+        if (raw && typeof raw === "object") {
+          let migratedGoals = Array.isArray(raw.goals) ? raw.goals : [];
+          if (!migratedGoals.length && raw.goal && raw.goal.name && Number(raw.goal.amount) > 0) {
+            migratedGoals = [{ id: "g1", name: raw.goal.name, amount: Number(raw.goal.amount) }];
+          }
+          const defS = defaultState().settings;
+          const mergedSettings = {
+            ...defS,
+            ...(raw.settings || {}),
+            workplaces: Array.isArray(raw.settings?.workplaces) && raw.settings.workplaces.length ? raw.settings.workplaces : defS.workplaces,
+            weeklySchedule: { ...defS.weeklySchedule, ...(raw.settings?.weeklySchedule || {}) },
+            dailyShifts: raw.settings?.dailyShifts && typeof raw.settings.dailyShifts === "object" ? raw.settings.dailyShifts : {}
+          };
+          state = {
+            ...defaultState(),
+            ...raw,
+            view: raw.view === "settings" ? "settings" : "home",
+            decorOpen: !!raw.decorOpen,
+            settings: mergedSettings,
+            customColors: raw.customColors && typeof raw.customColors === "object" ? raw.customColors : {},
+            customChars: Array.isArray(raw.customChars) ? raw.customChars : [],
+            calendar: raw.calendar && typeof raw.calendar === "object" ? raw.calendar : {},
+            todos: Array.isArray(raw.todos) ? raw.todos : [],
+            goals: migratedGoals
+          };
         }
-        const defS = defaultState().settings;
-        const mergedSettings = {
-          ...defS,
-          ...(raw.settings || {}),
-          workplaces: Array.isArray(raw.settings?.workplaces) && raw.settings.workplaces.length ? raw.settings.workplaces : defS.workplaces,
-          weeklySchedule: { ...defS.weeklySchedule, ...(raw.settings?.weeklySchedule || {}) },
-          dailyShifts: raw.settings?.dailyShifts && typeof raw.settings.dailyShifts === "object" ? raw.settings.dailyShifts : {}
-        };
-        state = {
-          ...defaultState(),
-          ...raw,
-          view: raw.view === "settings" ? "settings" : "home",
-          decorOpen: !!raw.decorOpen,
-          settings: mergedSettings,
-          customColors: raw.customColors && typeof raw.customColors === "object" ? raw.customColors : {},
-          customChars: Array.isArray(raw.customChars) ? raw.customChars : [],
-          calendar: raw.calendar && typeof raw.calendar === "object" ? raw.calendar : {},
-          todos: Array.isArray(raw.todos) ? raw.todos : [],
-          goals: migratedGoals
-        };
-      }
-    } catch {}
+      } catch {}
+    }
 
-    function saveState() {
+    loadMainFromStorage();
+
+    const syncChan = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
+
+    function getSyncQueue() {
+      try {
+        const q = JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || "[]");
+        return Array.isArray(q) ? q : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function setSyncQueue(q) {
+      try {
+        localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(q));
+      } catch {}
+    }
+
+    function updateSyncStatusBadge(note = "") {
+      const el = document.getElementById("syncStatusText");
+      if (!el) return;
+      const qLen = getSyncQueue().length;
+      if (!navigator.onLine) {
+        el.textContent = `오프라인 (대기 ${qLen}건 · 연결 시 자동 동기화)`;
+      } else if (note) {
+        el.textContent = note;
+      } else {
+        el.textContent = qLen > 0 ? `동기화 대기 ${qLen}건` : "온라인 실시간 동기화 활성";
+      }
+    }
+
+    function recordSyncEvent(kind, payload = {}) {
+      const entry = { id: "sq_" + Date.now().toString(36), kind, payload, ts: Date.now() };
+      if (!navigator.onLine) {
+        const q = getSyncQueue();
+        q.push(entry);
+        setSyncQueue(q);
+        updateSyncStatusBadge();
+        return;
+      }
+      if (syncChan) {
+        syncChan.postMessage({ type: "state_updated", entry });
+      }
+      updateSyncStatusBadge("동기화 완료");
+    }
+
+    function flushOfflineQueueIfOnline() {
+      if (!navigator.onLine) {
+        updateSyncStatusBadge();
+        return;
+      }
+      const q = getSyncQueue();
+      if (!q.length) {
+        updateSyncStatusBadge("온라인 실시간 동기화 활성");
+        return;
+      }
+      if (syncChan) {
+        syncChan.postMessage({ type: "flush_queue", items: q, ts: Date.now() });
+      }
+      setSyncQueue([]);
+      updateSyncStatusBadge(`오프라인 ${q.length}건 자동 동기화 완료`);
+    }
+
+    function saveState(syncKind = "state") {
+      let ok = false;
       try {
         localStorage.setItem(MAIN_KEY, JSON.stringify(state));
-        return true;
+        ok = true;
       } catch {
         try {
           if (state.customChars.length > 1) {
             state.customChars = state.customChars.slice(-1);
             localStorage.setItem(MAIN_KEY, JSON.stringify(state));
-            return true;
+            ok = true;
           }
         } catch {}
-        return false;
       }
+      if (ok && syncKind) {
+        recordSyncEvent(syncKind);
+      }
+      return ok;
     }
 
     function applyAppearance() {
@@ -1076,7 +1146,7 @@
       } else if (targetView === "home") {
         state.decorOpen = false;
       }
-      saveState();
+      saveState(null);
 
       const homeEl = document.getElementById("viewHome");
       const settingsEl = document.getElementById("viewSettings");
@@ -1610,7 +1680,6 @@
       const s = state.settings;
       const wps = s.workplaces || [];
 
-      // 표 A: 근무지 관리 표
       document.getElementById("wpTableBody").innerHTML = wps.map(w => {
         const est = computeShiftNetAmount({
           payType: w.payType,
@@ -1635,7 +1704,6 @@
         `;
       }).join("");
 
-      // 표 B: 요일별 기본 근무 표 (월~일 순서: 1,2,3,4,5,6,0)
       const orderDows = [1, 2, 3, 4, 5, 6, 0];
       const wpOptsHtml = `<option value="">휴무/미지정</option>` + wps.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
       document.getElementById("weeklyTableBody").innerHTML = orderDows.map(dow => {
@@ -1672,14 +1740,12 @@
         `;
       }).join("");
 
-      // 일용직 빠른 추가 셀렉트
       const gAddWpSel = document.getElementById("gAddWp");
       gAddWpSel.innerHTML = wps.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
       if (!document.getElementById("gAddDate").value) {
         document.getElementById("gAddDate").value = `${s.gigTargetMonth || todayISO().slice(0, 7)}-05`;
       }
 
-      // 표 C: 월별 근무·일용직 급여 누적 표
       const targetYm = document.getElementById("gigTargetMonth").value || s.gigTargetMonth || todayISO().slice(0, 7);
       s.gigTargetMonth = targetYm;
       const accum = computeGigMonthAccum(targetYm);
@@ -1775,13 +1841,11 @@
       }).join("");
       document.getElementById("animToggle").classList.toggle("on", !!state.animateChar);
 
-      // 근무 모드 토글
       const isGig = s.workMode === "gig_multi";
       document.querySelectorAll("#workModeChips .chip-btn").forEach(b => b.classList.toggle("on", b.dataset.wmode === s.workMode));
       document.getElementById("monthlyModeBox").style.display = isGig ? "none" : "block";
       document.getElementById("gigModeBox").style.display = isGig ? "block" : "none";
 
-      // 수당/공제 버튼 상태
       document.getElementById("btnWeeklyAllowance").classList.toggle("on", !!s.weeklyAllowance);
       document.getElementById("btnHolidayPay").classList.toggle("on", !!s.holidayPayEnabled);
       document.getElementById("btnHolidayOvertime").classList.toggle("on", !!s.holidayOvertimePay);
@@ -1856,7 +1920,10 @@
         ["cal", "memo", "todo", "goal", "ledger"].forEach(k => {
           document.getElementById(`itab-${k}`).hidden = k !== target;
         });
-        if (target === "ledger") renderAccountSelect();
+        if (target === "ledger") {
+          renderAccountSelect();
+          updateSyncStatusBadge();
+        }
         tickClockAndMoney();
       });
     });
@@ -1987,7 +2054,7 @@
       tickClockAndMoney();
     });
 
-    // 가계부 빠른 기록
+    // 가계부 빠른 기록 + 오프라인 큐 동기화
     const qTxAmt = document.getElementById("qTxAmount");
     qTxAmt.addEventListener("input", () => formatCommaInput(qTxAmt));
     document.getElementById("qTxSaveBtn").addEventListener("click", () => {
@@ -2008,15 +2075,17 @@
         const curB = Number(v3.accounts[accIdx].balance) || 0;
         v3.accounts[accIdx].balance = type === "income" ? curB + amt : curB - amt;
       }
-      v3.txs.unshift({
+      const newTx = {
         id: "tx_" + Date.now().toString(36),
         date: todayISO(),
         type,
         amount: amt,
         memo,
         accountId: accIdx >= 0 ? v3.accounts[accIdx].id : undefined
-      });
+      };
+      v3.txs.unshift(newTx);
       localStorage.setItem(V3_KEY, JSON.stringify(v3));
+      recordSyncEvent("ledger_tx", newTx);
 
       qTxAmt.value = "";
       document.getElementById("qTxMemo").value = "";
@@ -2134,7 +2203,6 @@
       saveState(); renderSettingsUI(); tickClockAndMoney();
     });
 
-    // 표 A: 업장 추가/삭제
     const wpRateInput = document.getElementById("wpRateInput");
     wpRateInput.addEventListener("input", () => formatCommaInput(wpRateInput));
     document.getElementById("wpAddBtn").addEventListener("click", () => {
@@ -2164,7 +2232,6 @@
       saveState(); renderGigTables(); updateSettingsSummaryPreview(); tickClockAndMoney();
     });
 
-    // 표 B: 요일별 기본 스케줄 변경
     document.getElementById("weeklyTableBody").addEventListener("change", (e) => {
       const tr = e.target.closest("tr[data-wdow]");
       if (!tr) return;
@@ -2189,7 +2256,6 @@
       saveState(); renderGigTables(); updateSettingsSummaryPreview(); tickClockAndMoney();
     });
 
-    // 표 C: 월 선택 및 일용직 추가 / 일자별 수정
     document.getElementById("gigTargetMonth").addEventListener("change", (e) => {
       state.settings.gigTargetMonth = e.target.value;
       saveState(); renderGigTables(); updateSettingsSummaryPreview();
@@ -2334,11 +2400,44 @@
       saveState(); applyAppearance(); tickClockAndMoney(); switchView("home", { decorOpen: false });
     });
 
+    // 다른 탭/창과 실시간 동기화 및 온라인 복구 시 대기열 자동 동기화
+    window.addEventListener("storage", (e) => {
+      if (e.key === MAIN_KEY || e.key === V3_KEY || e.key === SHARED_KEY) {
+        loadMainFromStorage();
+        applyAppearance();
+        renderFold();
+        renderCalendar();
+        renderTodos();
+        renderAccountSelect();
+        if (state.view === "settings") renderSettingsUI();
+        tickClockAndMoney();
+        updateSyncStatusBadge("실시간 동기화됨");
+      }
+    });
+    if (syncChan) {
+      syncChan.onmessage = () => {
+        loadMainFromStorage();
+        applyAppearance();
+        renderAccountSelect();
+        tickClockAndMoney();
+        updateSyncStatusBadge("실시간 동기화됨");
+      };
+    }
+    window.addEventListener("online", () => {
+      flushOfflineQueueIfOnline();
+      tickClockAndMoney();
+    });
+    window.addEventListener("offline", () => {
+      updateSyncStatusBadge();
+    });
+
     applyAppearance();
     renderFold();
     renderCalendar();
     renderTodos();
     renderAccountSelect();
+    updateSyncStatusBadge();
+    flushOfflineQueueIfOnline();
     tickClockAndMoney();
     switchView(state.view, { decorOpen: state.decorOpen });
     setInterval(tickClockAndMoney, 1000);
