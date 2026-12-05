@@ -78,45 +78,65 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 12px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
     .hero-sub { font-size: 13px; color: var(--muted); font-weight: 600; }
     .hero-title { font-size: 24px; font-weight: 800; margin-top: 2px; }
-    .hero-goal-badge { text-align: right; font-size: 13px; font-weight: 700; }
-    .hero-goal-badge .sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; }
 
-    .clock-big { font-size: 30px; font-weight: 800; line-height: 1.15; }
-    .time-line {
-      display: flex;
-      justify-content: space-between;
+    .hero-goal-badge {
+      min-width: 150px;
+      max-width: 220px;
+      text-align: right;
       font-size: 13px;
-      color: var(--muted);
-      margin: 8px 0 6px;
-      font-weight: 600;
+      font-weight: 700;
     }
+    .hero-goal-badge .sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .goal-mini-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .goal-mini-fill {
+      height: 100%;
+      width: 0%;
+      min-width: 4px;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width .25s ease;
+    }
+
+    .clock-big { font-size: 32px; font-weight: 800; line-height: 1.15; margin-bottom: 8px; }
 
     /* 트랙 위 캐릭터가 진행률에 맞춰 좌->우 이동 */
     .track-stage {
       position: relative;
-      padding-top: 34px;
-      margin-bottom: 14px;
+      padding-top: 52px;
+      margin-bottom: 6px;
     }
     .walker-avatar {
       position: absolute;
       top: 0;
       left: 0;
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
       border: 1px solid var(--line);
       background: var(--sub);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      font-size: 18px;
+      font-size: 26px;
       transform: translateX(-50%);
       transition: left .25s linear;
       cursor: pointer;
@@ -126,7 +146,7 @@
     .walker-avatar.anim { animation: hop 1.1s ease-in-out infinite; }
     @keyframes hop {
       0%, 100% { margin-top: 0; }
-      50% { margin-top: -4px; }
+      50% { margin-top: -5px; }
     }
 
     .prog-wrap { display: flex; align-items: center; gap: 10px; }
@@ -148,6 +168,15 @@
       color: var(--accent);
       min-width: 58px;
       text-align: center;
+    }
+
+    .time-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin: 6px 0 14px;
+      font-weight: 600;
     }
 
     .metrics-grid {
@@ -342,14 +371,11 @@
           <div class="hero-goal-badge" id="heroGoalSummary" style="display:none;">
             <div id="heroGoalTitle"></div>
             <div class="sub" id="heroGoalSub"></div>
+            <div class="goal-mini-bar"><div class="goal-mini-fill" id="heroGoalFill"></div></div>
           </div>
         </div>
 
         <div class="clock-big" id="remainTimer">00:00:00</div>
-        <div class="time-line">
-          <span id="startTimeText">출근 11:00</span>
-          <span id="endTimeText">20:00 퇴근</span>
-        </div>
 
         <div class="track-stage">
           <div class="walker-avatar" id="heroWalker" title="클릭하면 위젯 꾸미기 화면이 열립니다">
@@ -360,6 +386,11 @@
             <div class="prog-bar"><div class="prog-fill" id="progressFill"></div></div>
             <div class="pct-pill" id="progressPct">0%</div>
           </div>
+        </div>
+
+        <div class="time-line">
+          <span id="startTimeText">출근 11:00</span>
+          <span id="endTimeText">20:00 퇴근</span>
         </div>
 
         <div class="metrics-grid">
@@ -685,10 +716,6 @@
           migratedGoals = [{ id: "g1", name: raw.goal.name, amount: Number(raw.goal.amount) }];
         }
         const mergedSettings = { ...defaultState().settings, ...(raw.settings || {}) };
-        if (mergedSettings.day3031Deduction && !mergedSettings.day30Deduction && !mergedSettings.day31Deduction) {
-          mergedSettings.day30Deduction = Number(mergedSettings.day3031Deduction) || 0;
-          mergedSettings.day31Deduction = Number(mergedSettings.day3031Deduction) || 0;
-        }
         state = {
           ...defaultState(),
           ...raw,
@@ -882,8 +909,7 @@
           checked++;
         }
       }
-      const etaDate = `${cursor.getMonth() + 1}/${cursor.getDate()}`;
-      return { days, etaDate };
+      return { days };
     }
 
     function renderGoals(todayEarned, dailyEst) {
@@ -891,10 +917,13 @@
       const badgeEl = document.getElementById("heroGoalSummary");
       if (firstGoal) {
         const est = countWorkdaysRemaining(firstGoal.amount, dailyEst);
-        const rate = ((todayEarned / Math.max(1, firstGoal.amount)) * 100).toFixed(1);
+        const rawPct = (todayEarned / Math.max(1, firstGoal.amount)) * 100;
+        const rateText = rawPct.toFixed(1);
+        const barPct = Math.min(100, Math.max(2, rawPct));
         badgeEl.style.display = "block";
         document.getElementById("heroGoalTitle").textContent = firstGoal.name;
-        document.getElementById("heroGoalSub").textContent = `${rate}% · ${est.days}일 남음 (${est.etaDate})`;
+        document.getElementById("heroGoalSub").textContent = `${rateText}% · ${est.days}일 남음`;
+        document.getElementById("heroGoalFill").style.width = `${barPct}%`;
       } else {
         badgeEl.style.display = "none";
       }
@@ -903,12 +932,12 @@
       listEl.innerHTML = state.goals.length
         ? state.goals.map((g, idx) => {
             const est = countWorkdaysRemaining(g.amount, dailyEst);
-            const rate = ((todayEarned / Math.max(1, g.amount)) * 100).toFixed(1);
+            const rateText = ((todayEarned / Math.max(1, g.amount)) * 100).toFixed(1);
             return `
               <div class="goal-card-row">
                 <div>
                   <div style="font-weight:800;font-size:14px;">${g.name}</div>
-                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">오늘 기준 ${rate}% · 앞으로 ${est.days}일 근무 (예상 ${est.etaDate})</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">${rateText}% · ${est.days}일 남음</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:10px;">
                   <span style="font-weight:800;color:var(--muted);">${krw(g.amount)}</span>
@@ -953,7 +982,7 @@
         document.getElementById("heroHeadline").textContent = "오늘은 쉬는 날";
       } else {
         document.getElementById("heroSubLabel").textContent = ltype || formatKoreanDateWithDow(now);
-        document.getElementById("heroHeadline").textContent = remainSec > 0 ? "남은 근무 시간" : "근무 종료";
+        document.getElementById("heroHeadline").textContent = "남은 근무 시간";
       }
 
       document.getElementById("startTimeText").textContent = `출근 ${s.startTime}`;
