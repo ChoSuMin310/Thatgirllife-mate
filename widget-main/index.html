@@ -6,880 +6,669 @@
   <title>갓생 메이트 위젯</title>
   <style>
     :root {
-      --accent: #2563eb;
-      --bg: #f5f6f8;
-      --card: #ffffff;
-      --text: #181a1f;
-      --muted: #666d7a;
-      --line: #e4e7ec;
-      --inc: #0f766e;
-      --exp: #dc2626;
-      --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      --bg: #f3f5f1;
+      --card: #e7ede3;
+      --subcard: #f7f9f5;
+      --ink: #1f2923;
+      --muted: #5c6b61;
+      --line: #cad5c7;
+      --accent: #2f6f4e;
+      --accent-soft: #dce8df;
+      --warn: #c93b3b;
     }
-    body[data-theme="warm"] { --bg:#faf6f0; --card:#fffdf9; --text:#2b211b; --muted:#7c5f4b; --line:#eadfce; --accent:#b45309; }
-    body[data-theme="mint"] { --bg:#effaf6; --card:#ffffff; --text:#122620; --muted:#4b6b61; --line:#d1ece3; --accent:#0d9488; }
-    body[data-theme="lavender"] { --bg:#f5f3ff; --card:#ffffff; --text:#1e1b4b; --muted:#5b5688; --line:#e0d9ff; --accent:#7c3aed; }
-    body[data-theme="rose"] { --bg:#fff5f7; --card:#ffffff; --text:#2c141d; --muted:#7d495b; --line:#fad7df; --accent:#e11d48; }
     body.dark {
-      --bg: #0f1116;
-      --card: #181c24;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --line: #2a3140;
-      --inc: #34d399;
-      --exp: #f87171;
+      --bg: #111513;
+      --card: #1a221d;
+      --subcard: #141a16;
+      --ink: #eef3ef;
+      --muted: #9aa89f;
+      --line: #2b3830;
+      --accent: #4ade80;
+      --accent-soft: #1f3326;
+      --warn: #f87171;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 14px;
-      font-family: var(--font);
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
+      transition: background .2s ease, color .2s ease;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .topbar {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .nav-btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--subcard);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    body.dark .btn.primary { color: #0d1510; }
+    .btn.danger { border-color: #ef9a9a; color: var(--warn); background: transparent; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .panel.hidden-body .panel-body { display: none; }
+
+    /* 상단 메인 근무·자산 요약 카드 */
+    .hero-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hero-date { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .hero-times { font-size: 13px; font-weight: 700; color: var(--ink); }
+
+    .hero-main-grid {
+      display: grid;
+      grid-template-columns: 124px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (max-width: 540px) {
+      .hero-main-grid { grid-template-columns: 1fr; }
+    }
+    .photo-box {
+      width: 124px;
+      height: 124px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: var(--subcard);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      position: relative;
+      cursor: pointer;
+    }
+    .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .work-right { display: flex; flex-direction: column; gap: 8px; }
+    .remain-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .remain-clock { font-size: 32px; font-weight: 800; letter-spacing: 0.5px; line-height: 1.15; }
+    .prog-row { display: flex; align-items: center; gap: 10px; }
+    .prog-track {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--subcard);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width .3s ease;
+    }
+    .prog-pct { font-size: 13px; font-weight: 800; min-width: 44px; text-align: right; color: var(--accent); }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+    .m-tile {
+      background: var(--subcard);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .m-tile .k { font-size: 11px; color: var(--muted); }
+    .m-tile .v { font-size: 15px; font-weight: 800; margin-top: 3px; }
+    .v.good { color: var(--accent); }
+    .v.bad { color: var(--warn); }
+
+    /* 간편 가계부 */
+    .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .sec-title { font-size: 15px; font-weight: 800; margin: 0; }
+    .ledger-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    @media (max-width: 520px) { .ledger-3 { grid-template-columns: 1fr; } }
+    .l-box { background: var(--subcard); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+    .l-box .lbl { font-size: 11px; color: var(--muted); }
+    .l-box .val { font-size: 16px; font-weight: 800; margin-top: 3px; }
+    .act-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* 캘린더 */
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 8px 0 10px; text-align: center; }
+    .cal-dow { font-size: 11px; color: var(--muted); font-weight: 700; padding: 4px 0; }
+    .cal-day {
+      padding: 7px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--subcard);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cal-day.sel { background: var(--accent); color: #fff; border-color: var(--accent); }
+    body.dark .cal-day.sel { color: #0d1510; }
+    .cal-day.has-ev { box-shadow: inset 0 -3px 0 var(--accent); }
+
+    input, select {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--subcard);
+      color: var(--ink);
       font-size: 13px;
-      line-height: 1.45;
     }
-    .mini-tab-bar {
-      position: fixed;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 50;
-      display: none;
+    .form-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .drawer { display: none; margin-top: 8px; }
+    .drawer.open { display: block; }
+    ul.clean-list { list-style: none; padding: 0; margin: 8px 0 0; }
+    ul.clean-list li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
-    body.minimized .mini-tab-bar { display: block; }
-    body.minimized .app { display: none; }
-    .app { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
-    .win-bar {
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px;
-    }
-    .win-title { font-weight: 800; font-size: 14px; }
-    .win-btns { display: flex; gap: 4px; flex-wrap: wrap; }
-    button, input, select, textarea { font: inherit; color: var(--text); }
-    button {
-      border: 1px solid var(--line); background: var(--card); padding: 6px 9px;
-      border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
-    }
-    button:hover { border-color: var(--accent); }
-    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .card {
-      background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px;
-    }
-    body.folded .card:not(.commute-card) { display: none; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .muted { color: var(--muted); font-size: 12px; }
-    .countdown { font-size: 22px; font-weight: 800; margin: 4px 0; }
-    .time-chip {
-      display: inline-block; padding: 2px 6px; border-radius: 6px;
-      background: color-mix(in srgb, var(--accent) 12%, transparent);
-      color: var(--accent); font-weight: 700; cursor: pointer;
-    }
-    .track {
-      position: relative; height: 28px; background: color-mix(in srgb, var(--line) 65%, transparent);
-      border-radius: 999px; margin: 8px 0; overflow: hidden; display: flex; align-items: center; padding: 0 8px;
-    }
-    .walker {
-      position: absolute; left: 6px; transition: left 0.35s linear;
-      display: flex; align-items: center; gap: 4px; font-weight: 800; font-size: 13px;
-    }
-    .walker img { width: 22px; height: 22px; object-fit: contain; }
-    .inc { color: var(--inc); font-weight: 700; }
-    .exp { color: var(--exp); font-weight: 700; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-    input, select, textarea {
-      width: 100%; padding: 7px 9px; border: 1px solid var(--line);
-      border-radius: 8px; background: var(--bg); font-size: 12px;
-    }
-    textarea { resize: vertical; min-height: 64px; }
-    .list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    .item {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg);
-    }
-    .done { text-decoration: line-through; opacity: 0.6; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; text-align: center; }
-    .day-btn { padding: 6px 2px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-size: 12px; }
-    .day-btn.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 800; }
-    .bubble {
-      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      z-index: 60; background: var(--accent); color: #fff; padding: 10px 14px;
-      border-radius: 12px; font-weight: 700; font-size: 12px; display: none;
-    }
-    .links { display: flex; gap: 8px; margin-top: 8px; }
-    .links a {
-      flex: 1; text-align: center; text-decoration: none; padding: 7px 8px;
-      border-radius: 8px; border: 1px solid var(--line); background: var(--bg);
-      color: var(--text); font-weight: 700; font-size: 12px;
-    }
-    .hidden { display: none !important; }
+    .muted-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
   </style>
 </head>
 <body>
-  <div id="bubbleToast" class="bubble"></div>
-  <div class="mini-tab-bar">
-    <button type="button" class="primary" onclick="setMinimized(false)">갓생 메이트 열기</button>
-  </div>
-
-  <div class="app">
-    <div class="win-bar">
-      <span class="win-title">갓생 메이트</span>
-      <div class="win-btns">
-        <button type="button" onclick="goHome()">홈</button>
-        <button type="button" onclick="toggleFold()">접기</button>
-        <button type="button" onclick="togglePanel('settingsPanel')">설정</button>
-        <button type="button" onclick="togglePanel('decorPanel')">꾸미기</button>
-        <button type="button" onclick="setMinimized(true)">✕</button>
-        <button type="button" onclick="closeAppView()">종료</button>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">🌿 갓생 메이트</div>
+      <div class="nav-btns">
+        <a class="btn" href="../index.html">홈</a>
+        <button type="button" class="btn" id="foldAllBtn">접기</button>
+        <button type="button" class="btn" id="toggleSettingsBtn">설정</button>
+        <button type="button" class="btn" id="toggleDecorBtn">꾸미기</button>
+        <button type="button" class="btn danger" id="exitBtn">종료</button>
       </div>
     </div>
 
-    <div id="settingsPanel" class="card hidden">
-      <div class="row" style="margin-bottom:8px;"><strong>근무 · 급여 설정</strong><span class="muted" id="remLeaveLabel"></span></div>
-      <div class="tabs">
-        <button type="button" onclick="switchSetTab('payTab')">급여/차감</button>
-        <button type="button" onclick="switchSetTab('workTab')">근무/휴일</button>
-        <button type="button" onclick="switchSetTab('guideTab')">계산식/사용법</button>
-      </div>
-
-      <div id="payTab">
-        <div class="grid2" style="margin-bottom:6px;">
-          <div><span class="muted">세전 월급(원)</span><input id="sGross" type="number" step="1" /></div>
-          <div><span class="muted">급여 기준</span>
-            <select id="sPayMode">
-              <option value="gross">세전 기준(근무일×시간 시급)</option>
-              <option value="tax33">3.3% 공제 기준</option>
-              <option value="ins4">4대보험 공제 기준</option>
-              <option value="hourly">고정 시급(11,000원 등)</option>
-            </select>
-          </div>
-        </div>
-        <div class="grid2" style="margin-bottom:6px;">
-          <div><span class="muted">고정 시급(원)</span><input id="sHourly" type="number" step="1" /></div>
-          <div><span class="muted">야근 배율</span>
-            <select id="sOtMult">
-              <option value="1">1배</option>
-              <option value="1.5">1.5배</option>
-              <option value="2">2배</option>
-            </select>
-          </div>
-        </div>
-        <div class="grid2" style="margin-bottom:6px;">
-          <div><span class="muted">30일 달 하루 차감(원)</span><input id="sDed30" type="number" step="1" /></div>
-          <div><span class="muted">31일 달 하루 차감(원)</span><input id="sDed31" type="number" step="1" /></div>
-        </div>
-      </div>
-
-      <div id="workTab" class="hidden">
-        <div class="grid3" style="margin-bottom:6px;">
-          <div><span class="muted">출근</span><input id="sStart" type="text" placeholder="09:00 또는 1100" /></div>
-          <div><span class="muted">퇴근</span><input id="sEnd" type="text" placeholder="18:00 또는 2000" /></div>
-          <div><span class="muted">점심(분)</span><input id="sLunch" type="number" min="0" step="5" /></div>
-        </div>
-        <div class="grid3" style="margin-bottom:6px;">
-          <div><span class="muted">월급날(일)</span><input id="sPayday" type="number" min="1" max="31" /></div>
-          <div><span class="muted">올해 연차(일)</span><input id="sLeaveTotal" type="number" min="0" step="0.5" /></div>
-          <div><span class="muted">근무 종료일</span><input id="sWorkEnd" type="text" placeholder="예: 2027-01-04" /></div>
-        </div>
-        <div class="row" style="margin-bottom:6px;">
-          <label class="muted"><input id="sHolidayBonus" type="checkbox" style="width:auto;" /> 공휴일 출근 수당 적용</label>
-          <label class="muted"><input id="sWeeklyRest" type="checkbox" style="width:auto;" /> 주휴수당 반영</label>
-          <label class="muted"><input id="sAutoStart" type="checkbox" style="width:auto;" /> 자동 실행 표시</label>
-        </div>
-      </div>
-
-      <div id="guideTab" class="hidden">
-        <div class="muted" style="line-height:1.55;">
-          <div>• 시급(월급제): 월급 ÷ (이번 달 근무일 × 하루 근무시간)</div>
-          <div>• 11월 예시 기준: 세전 2,299,000원, 평일 11:00~20:00(8h), 4대보험 실수령 2,091,940원, 차감 30일 71,896원 / 31일 69,577원</div>
-          <div>• 다음 달 예상 잔고: 통장 총액 - (당월 지출 + 고정지출) + 출근일 기준 누적 급여</div>
-          <div>• 일정 줄 앞에 <code>10:00</code> 또는 <code>3시</code>를 적으면 시작 전 말풍선 알림이 뜹니다.</div>
-        </div>
-      </div>
-
-      <div class="row" style="margin-top:8px;">
-        <button type="button" class="primary" onclick="saveSettings()">설정 저장</button>
-        <span class="muted" id="calcPreview"></span>
-      </div>
-    </div>
-
-    <div id="decorPanel" class="card hidden">
-      <div class="row" style="margin-bottom:8px;">
-        <strong>꾸미기 & 캐릭터</strong>
-        <button type="button" onclick="toggleDarkMode()">다크 모드 전환</button>
-      </div>
-      <div class="grid2" style="margin-bottom:6px;">
-        <div><span class="muted">테마 5종</span>
-          <select id="dTheme">
-            <option value="default">기본</option>
-            <option value="warm">따뜻한 종이</option>
-            <option value="mint">민트</option>
-            <option value="lavender">라벤더</option>
-            <option value="rose">로즈</option>
+    <!-- 설정 패널 -->
+    <div class="panel drawer" id="settingsDrawer">
+      <div class="sec-head"><h2 class="sec-title">근무 · 급여 설정</h2></div>
+      <div class="form-inline">
+        <label style="font-size:12px;">출근 <input type="time" id="sStart" value="11:00" /></label>
+        <label style="font-size:12px;">퇴근 <input type="time" id="sEnd" value="20:00" /></label>
+        <label style="font-size:12px;">급여 기준
+          <select id="sPayMode">
+            <option value="ins4">4대보험 공제 예상</option>
+            <option value="tax33">3.3% 공제 예상</option>
+            <option value="gross">세전 기준</option>
+            <option value="hourly">시급 기준</option>
           </select>
-        </div>
-        <div><span class="muted">기본 글꼴</span>
-          <select id="dFont">
-            <option value="sans">시스템 기본</option>
-            <option value="serif">명조/세리프</option>
-            <option value="mono">고정폭</option>
-          </select>
-        </div>
+        </label>
+        <label style="font-size:12px;">월 세전/기준(원) <input type="number" id="sGross" value="2299000" style="width:120px" /></label>
+        <label style="font-size:12px;">시급(원) <input type="number" id="sHourly" value="12494" style="width:100px" /></label>
+        <button type="button" class="btn primary" id="saveSettingsBtn">저장</button>
       </div>
-      <div class="grid2" style="margin-bottom:6px;">
-        <div><span class="muted">TTF 글꼴 파일</span><input id="dTtfFile" type="file" accept=".ttf,.otf" /></div>
-        <div><span class="muted">캐릭터 PNG (1컷 / 2컷 걷기)</span>
-          <div style="display:flex;gap:4px;">
-            <input id="dChar1" type="file" accept="image/png,image/*" />
-            <input id="dChar2" type="file" accept="image/png,image/*" />
+    </div>
+
+    <!-- 꾸미기 패널 -->
+    <div class="panel drawer" id="decorDrawer">
+      <div class="sec-head"><h2 class="sec-title">위젯 꾸미기</h2></div>
+      <div class="form-inline">
+        <button type="button" class="btn" id="themeToggleBtn">다크/라이트 전환</button>
+        <label class="btn" style="cursor:pointer;">사진 선택 <input type="file" id="photoFile" accept="image/*" hidden /></label>
+        <input type="text" id="photoUrlInput" placeholder="이미지 주소(URL) 또는 이모지" style="flex:1;min-width:180px;" />
+        <button type="button" class="btn primary" id="applyPhotoBtn">적용</button>
+        <button type="button" class="btn" id="resetPhotoBtn">기본 이모지</button>
+      </div>
+    </div>
+
+    <div id="collapsibleContent" style="display:flex;flex-direction:column;gap:12px;">
+      <!-- 상단 메인 카드: 사진 + 남은 근무시간 + 핵심 자산·급여 지표 -->
+      <section class="hero-card">
+        <div class="hero-top">
+          <span class="hero-date" id="heroDateText"></span>
+          <span class="hero-times" id="heroTimeRange">출근 11:00 / 퇴근 20:00</span>
+        </div>
+
+        <div class="hero-main-grid">
+          <div class="photo-box" id="heroPhotoBox" title="클릭해서 사진 변경">
+            <span id="heroEmoji">🌱</span>
+            <img id="heroImg" alt="위젯 사진" style="display:none;" />
+          </div>
+
+          <div class="work-right">
+            <div class="remain-label" id="remainStatusLabel">남은 근무 시간</div>
+            <div class="remain-clock" id="remainClock">00:00:00</div>
+            <div class="prog-row">
+              <div class="prog-track"><div class="prog-fill" id="workProgFill"></div></div>
+              <span class="prog-pct" id="workProgPct">0%</span>
+            </div>
           </div>
         </div>
-      </div>
-      <div class="grid2" style="margin-bottom:6px;">
-        <div><span class="muted">포인트 색</span><input id="dAccent" type="color" value="#2563eb" /></div>
-        <div><span class="muted">카드 색</span><input id="dCard" type="color" value="#ffffff" /></div>
-      </div>
-      <div class="grid2" style="margin-bottom:8px;">
-        <div><span class="muted">배경 색</span><input id="dBg" type="color" value="#f5f6f8" /></div>
-        <div><span class="muted">글자 색</span><input id="dText" type="color" value="#181a1f" /></div>
-      </div>
-      <button type="button" class="primary" onclick="saveDecor()">꾸미기 저장</button>
-    </div>
 
-    <div class="card commute-card">
-      <div class="row">
-        <span class="muted">퇴근 카드 (<span id="todayStr"></span>)</span>
-        <span class="muted">
-          출근 <span id="startBadge" class="time-chip" onclick="quickEditTime('start')">09:00</span> /
-          퇴근 <span id="endBadge" class="time-chip" onclick="quickEditTime('end')">18:00</span>
-        </span>
-      </div>
-      <div class="row" style="margin-top:4px;">
-        <div id="remainClock" class="countdown">00:00:00</div>
-        <div style="text-align:right;">
-          <div class="muted">오늘 번 돈: <strong id="todayEarned" class="inc">₩0</strong></div>
-          <div class="muted">월 누적 예상: <strong id="monthEarned">₩0</strong></div>
+        <div class="mini-stats">
+          <div class="m-tile"><div class="k">오늘 번 돈</div><div class="v good" id="mTodayEarned">₩0</div></div>
+          <div class="m-tile"><div class="k">월 누적 예상</div><div class="v" id="mMonthEarned">₩0</div></div>
+          <div class="m-tile"><div class="k">통장 잔액</div><div class="v" id="mBankBal">₩0</div></div>
+          <div class="m-tile"><div class="k">이번 달 지출</div><div class="v bad" id="mMonthSpend">₩0</div></div>
+          <div class="m-tile"><div class="k">다음 달 예상 잔고</div><div class="v good" id="mNextBal">₩0</div></div>
         </div>
-      </div>
-      <div class="track">
-        <div id="walker" class="walker">
-          <img id="walkerImg" class="hidden" alt="캐릭터" />
-          <span id="walkerEmoji">🚶‍♀️</span>
-          <span id="progPct" class="muted">0%</span>
+      </section>
+
+      <!-- 간편 가계부 -->
+      <section class="panel" id="ledgerPanel">
+        <div class="sec-head">
+          <h2 class="sec-title">간편 가계부</h2>
+          <span style="font-size:13px;font-weight:800;color:var(--accent);" id="quickNextSummary">다음 달 예상 잔고 ₩0</span>
         </div>
-      </div>
-      <div class="row">
-        <span class="muted" id="otStatus">야근 수당: ₩0</span>
-        <button type="button" id="otBtn" class="hidden" onclick="toggleOvertime()">야근 시작</button>
-      </div>
-    </div>
+        <div class="ledger-3">
+          <div class="l-box"><div class="lbl">현재 잔고</div><div class="val" id="qCurBal">₩0</div></div>
+          <div class="l-box"><div class="lbl">이번 달 지출</div><div class="val" style="color:var(--warn);" id="qCurSpend">₩0</div></div>
+          <div class="l-box"><div class="lbl">고정지출 차감</div><div class="val" id="qFixedDeduct">₩0</div></div>
+        </div>
+        <div class="act-row">
+          <a class="btn primary" style="justify-content:center;" href="../widget-ledger/index.html">가계부 위젯 열기</a>
+          <a class="btn" style="justify-content:center;" href="../web-ledger/index.html">기본 웹사이트 열기</a>
+        </div>
+      </section>
 
-    <div class="card">
-      <div class="row">
-        <strong>간편 가계부</strong>
-        <span id="projBalance" class="inc">다음 달 예상 ₩0</span>
-      </div>
-      <div class="grid3" style="margin-top:8px;">
-        <div class="item"><div><div class="muted">현재 잔고</div><strong id="gBal">₩0</strong></div></div>
-        <div class="item"><div><div class="muted">이번 달 지출</div><strong id="gExp" class="exp">₩0</strong></div></div>
-        <div class="item"><div><div class="muted">고정지출</div><strong id="gFix">₩0</strong></div></div>
-      </div>
-      <div class="links">
-        <a href="../widget-ledger/index.html">가계부 위젯 열기</a>
-        <a href="../web-ledger/index.html">기본 웹사이트 열기</a>
-      </div>
-    </div>
+      <!-- 캘린더 · 연차/반차/휴무 -->
+      <section class="panel" id="calPanel">
+        <div class="sec-head">
+          <h2 class="sec-title">캘린더 · 연차/반차/휴무</h2>
+          <span style="font-size:12px;color:var(--muted);" id="selectedDayLabel">선택일: -</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="form-inline">
+          <select id="dayTypeSelect">
+            <option value="일반 근무/출근">일반 근무/출근</option>
+            <option value="연차">연차</option>
+            <option value="오전 반차">오전 반차</option>
+            <option value="오후 반차">오후 반차</option>
+            <option value="휴무">휴무</option>
+          </select>
+          <input type="text" id="dayNoteInput" placeholder="일정 메모 입력 후 Enter" style="flex:1;min-width:170px;" />
+          <button type="button" class="btn primary" id="addEventBtn">추가</button>
+        </div>
+        <ul class="clean-list" id="dayEventList"></ul>
+      </section>
 
-    <div class="card">
-      <div class="row">
-        <strong>캘린더 · 연차/반차/휴무</strong>
-        <span class="muted" id="selDateLabel"></span>
-      </div>
-      <div class="cal-grid" id="calGrid"></div>
-      <div class="grid2" style="margin-top:8px;">
-        <select id="dayStatusSelect" onchange="setDayStatus(this.value)">
-          <option value="work">일반 근무/출근</option>
-          <option value="leave">연차</option>
-          <option value="am_half">오전 반차</option>
-          <option value="pm_half">오후 반차</option>
-          <option value="off">휴무(알바/공휴일/일정)</option>
-        </select>
-        <input id="eventInput" type="text" placeholder="일정 (예: 10:00 회의, 3시 미팅) + Enter" onkeydown="if(event.key==='Enter'){addEventItem();event.preventDefault();}" />
-      </div>
-      <div id="eventList" class="list"></div>
-    </div>
-
-    <div class="card">
-      <strong>목표 트래커</strong>
-      <div class="grid2" style="margin-top:6px;">
-        <input id="goalName" type="text" placeholder="갖고 싶은 것 (예: 아이패드)" />
-        <input id="goalAmount" type="number" min="1" step="1" placeholder="목표 금액(원)" />
-      </div>
-      <button type="button" class="primary" style="margin-top:6px;" onclick="saveGoal()">목표 저장</button>
-      <div id="goalResult" class="muted" style="margin-top:8px;"></div>
-    </div>
-
-    <div class="card">
-      <strong>메모 (자동 저장 · 더블클릭 수정)</strong>
-      <textarea id="memoBox" style="margin-top:6px;" placeholder="메모를 적으면 자동 저장됩니다."></textarea>
-      <div class="muted hidden" id="memoDoubleView" ondblclick="toggleMemoEdit(true)" style="margin-top:6px;padding:8px;border:1px dashed var(--line);border-radius:8px;cursor:pointer;"></div>
-
-      <strong style="display:block;margin-top:10px;">할 일 (Enter 추가 · 체크 완료 · 더블클릭 수정)</strong>
-      <input id="todoInput" type="text" style="margin-top:6px;" placeholder="할 일 입력 후 Enter" onkeydown="if(event.key==='Enter'){addTodo();event.preventDefault();}" />
-      <div id="todoList" class="list"></div>
+      <!-- 목표 트래커 -->
+      <section class="panel" id="goalPanel">
+        <div class="sec-head"><h2 class="sec-title">목표 트래커</h2></div>
+        <div class="form-inline">
+          <input type="text" id="goalTitle" placeholder="갖고 싶은 것 (예: 아이패드)" style="flex:1;min-width:160px;" />
+          <input type="number" id="goalAmount" placeholder="목표 금액(원)" style="width:140px;" />
+          <button type="button" class="btn primary" id="saveGoalBtn">목표 저장</button>
+        </div>
+        <div class="muted-note" id="goalSummaryText">목표 항목과 금액을 입력하면 예상 달성 기간을 계산해 드립니다.</div>
+      </section>
     </div>
   </div>
 
   <script>
-    const KEY = "thatgirllife_mate_main_v1";
-    const LEDGER_KEY = "thatgirllife_mate_ledger_v1";
-    const krw = (n) => `${Number(n)<0?"-":""}₩${Math.abs(Math.round(Number(n)||0)).toLocaleString("ko-KR")}`;
-    const pad2 = (n) => String(n).padStart(2,"0");
-    const isoDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
-    const esc = (s) => String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+    const MAIN_KEY = "thatgirllife_mate_main_v1";
+    const V3_KEY = "myLedger2027_v3";
+    const SHARED_KEY = "thatgirllife_mate_ledger_v1";
 
-    function parseTimeStr(raw, fallback="09:00") {
-      const s = String(raw||"").trim().replace(/[^0-9:]/g,"");
-      if (!s) return fallback;
-      let h = 0, m = 0;
-      if (s.includes(":")) {
-        const [a,b] = s.split(":");
-        h = Number(a); m = Number(b||0);
-      } else if (s.length <= 2) {
-        h = Number(s); m = 0;
-      } else if (s.length === 3) {
-        h = Number(s.slice(0,1)); m = Number(s.slice(1));
-      } else {
-        h = Number(s.slice(0,2)); m = Number(s.slice(2,4));
-      }
-      if (!Number.isFinite(h) || !Number.isFinite(m) || h<0 || h>23 || m<0 || m>59) return fallback;
-      return `${pad2(h)}:${pad2(m)}`;
-    }
-
-    const DEF = {
-      settings: {
-        grossMonthly: 2299000,
-        payMode: "ins4",
-        hourlyRate: 11000,
-        startTime: "11:00",
-        endTime: "20:00",
-        lunchMin: 60,
-        payday: 25,
-        leaveTotal: 15,
-        workEndDate: "2027-01-04",
-        ded30: 71896,
-        ded31: 69577,
-        otMult: 1.5,
-        holidayBonus: true,
-        weeklyRest: true,
-        autoStart: false
-      },
-      decor: {
-        dark: false,
-        theme: "default",
-        font: "sans",
-        accent: "#2563eb",
-        card: "",
-        bg: "",
-        text: "",
-        char1: "",
-        char2: "",
-        fontUrl: ""
-      },
-      otActive: false,
-      otSeconds: 0,
-      dayStatuses: {},
-      events: {},
-      goal: { name: "", amount: 0, createdAt: isoDate(new Date()), startEarned: 0 },
-      memo: "",
-      todos: []
+    const krw = (n) => `${Number(n) < 0 ? "-" : ""}₩${Math.abs(Math.round(Number(n) || 0)).toLocaleString("ko-KR")}`;
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const todayISO = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
     };
 
-    let st = (() => {
-      try {
-        const raw = JSON.parse(localStorage.getItem(KEY) || "null");
-        return {
-          ...structuredClone(DEF),
-          ...(raw || {}),
-          settings: { ...DEF.settings, ...(raw?.settings || {}) },
-          decor: { ...DEF.decor, ...(raw?.decor || {}) },
-          goal: { ...DEF.goal, ...(raw?.goal || {}) }
-        };
-      } catch { return structuredClone(DEF); }
-    })();
-
-    let selectedDate = isoDate(new Date());
-    let animFrame = 0;
-
-    function save() {
-      localStorage.setItem(KEY, JSON.stringify(st));
-      renderAll();
-    }
-
-    function applyAppearance() {
-      document.body.classList.toggle("dark", !!st.decor.dark);
-      document.body.setAttribute("data-theme", st.decor.theme || "default");
-      const fontMap = {
-        sans: '-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif',
-        serif: 'Georgia,"Noto Serif KR",serif',
-        mono: 'ui-monospace,SFMono-Regular,Menlo,monospace'
+    function defaultState() {
+      return {
+        collapsed: false,
+        dark: false,
+        photoType: "emoji",
+        photoValue: "🌱",
+        settings: { startTime: "11:00", endTime: "20:00", payMode: "ins4", grossMonthly: 2299000, hourlyRate: 12494 },
+        selectedDate: todayISO(),
+        calendar: {},
+        goal: { title: "", amount: 0 }
       };
-      document.documentElement.style.setProperty("--font", st.decor.fontUrl ? `url("${st.decor.fontUrl}"), ${fontMap[st.decor.font]||fontMap.sans}` : (fontMap[st.decor.font]||fontMap.sans));
-      document.documentElement.style.setProperty("--accent", st.decor.accent || "#2563eb");
-      if (st.decor.card) document.documentElement.style.setProperty("--card", st.decor.card);
-      if (st.decor.bg) document.documentElement.style.setProperty("--bg", st.decor.bg);
-      if (st.decor.text) document.documentElement.style.setProperty("--text", st.decor.text);
     }
 
-    function getNetMonthly(now = new Date()) {
-      const s = st.settings;
-      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-      const workDays = Math.max(1, daysInMonth - 8);
-      const [sh, sm] = parseTimeStr(s.startTime).split(":").map(Number);
-      const [eh, em] = parseTimeStr(s.endTime).split(":").map(Number);
-      const rawHours = Math.max(1, ((eh * 60 + em) - (sh * 60 + sm) - (Number(s.lunchMin) || 0)) / 60);
+    let state = defaultState();
+    try {
+      const saved = JSON.parse(localStorage.getItem(MAIN_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        state = {
+          ...defaultState(),
+          ...saved,
+          settings: { ...defaultState().settings, ...(saved.settings || {}) },
+          calendar: saved.calendar && typeof saved.calendar === "object" ? saved.calendar : {},
+          goal: { ...defaultState().goal, ...(saved.goal || {}) }
+        };
+      }
+    } catch {}
 
-      if (s.payMode === "hourly") {
-        return Math.round((Number(s.hourlyRate) || 11000) * rawHours * workDays);
-      }
-      const gross = Number(s.grossMonthly) || 0;
-      if (s.payMode === "tax33") return Math.round(gross * (1 - 0.033));
-      if (s.payMode === "ins4") {
-        if (gross === 2299000) return 2091940;
-        return Math.round(gross * 0.9099);
-      }
-      return Math.round(gross);
+    function saveState() {
+      localStorage.setItem(MAIN_KEY, JSON.stringify(state));
     }
 
-    function getDayDeduction(daysInMonth) {
-      const s = st.settings;
-      if (daysInMonth === 30) return Number(s.ded30) || 71896;
-      if (daysInMonth === 31) return Number(s.ded31) || 69577;
-      return Math.round((Number(s.grossMonthly) || 0) / Math.max(1, daysInMonth));
+    function loadLedgerData() {
+      let v3 = null, sh = null;
+      try { v3 = JSON.parse(localStorage.getItem(V3_KEY) || "null"); } catch {}
+      try { sh = JSON.parse(localStorage.getItem(SHARED_KEY) || "null"); } catch {}
+
+      const accounts = Array.isArray(v3?.accounts) && v3.accounts.length ? v3.accounts : (Array.isArray(sh?.accounts) ? sh.accounts : []);
+      const cards = Array.isArray(v3?.cards) ? v3.cards : [];
+      const fixedExpenses = Array.isArray(v3?.fixedExpenses) && v3.fixedExpenses.length ? v3.fixedExpenses : (Array.isArray(sh?.fixedExpenses) ? sh.fixedExpenses : []);
+      const txs = Array.isArray(v3?.txs) && v3.txs.length ? v3.txs : (Array.isArray(sh?.txs) ? sh.txs : []);
+
+      const includedBal = accounts.filter(a => !a.excludeFromTotal).reduce((s, a) => s + (Number(a.balance) || 0), 0);
+      const ym = todayISO().slice(0, 7);
+      const monthExp = txs.filter(t => String(t.date || "").startsWith(ym) && (t.type || "expense") === "expense");
+      const monthSpend = monthExp.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const nonCardFixed = fixedExpenses.filter(f => f.payKind !== "card").reduce((s, f) => s + (Number(f.amount || f.title ? f.amount : 0) || 0), 0);
+      const cardScheduled = monthExp.filter(t => {
+        const c = t.cardId ? cards.find(x => x.id === t.cardId) : null;
+        return c && c.type === "신용";
+      }).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const fixedAlready = monthExp.filter(t => !!t.fixedId && (!t.cardId || cards.find(x => x.id === t.cardId)?.type !== "신용")).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const remainingFixed = Math.max(0, nonCardFixed - fixedAlready);
+
+      const s = state.settings;
+      let expectedSalary = 0;
+      if (s.payMode === "hourly") expectedSalary = Math.round((Number(s.hourlyRate) || 0) * 8 * 22);
+      else {
+        const gross = Number(s.grossMonthly) || 0;
+        if (s.payMode === "tax33") expectedSalary = Math.round(gross * (1 - 0.033));
+        else if (s.payMode === "ins4") expectedSalary = gross === 2299000 ? 2091940 : Math.round(gross * 0.9099);
+        else expectedSalary = Math.round(gross);
+      }
+
+      const nextBal = includedBal - cardScheduled - remainingFixed + expectedSalary;
+      return { includedBal, monthSpend, nonCardFixed, remainingFixed, nextBal, expectedSalary };
     }
 
-    function getEffectiveTimesForDate(dateStr) {
-      const baseStart = parseTimeStr(st.settings.startTime, "09:00");
-      const baseEnd = parseTimeStr(st.settings.endTime, "18:00");
-      const status = st.dayStatuses[dateStr] || "work";
-      if (status === "leave" || status === "off") return { start: baseStart, end: baseStart, ratio: 1, status };
-      if (status === "am_half") {
-        const [sh, sm] = baseStart.split(":").map(Number);
-        const midMin = sh * 60 + sm + 240;
-        return { start: `${pad2(Math.floor(midMin/60))}:${pad2(midMin%60)}`, end: baseEnd, ratio: 0.5, status };
-      }
-      if (status === "pm_half") {
-        const [sh, sm] = baseStart.split(":").map(Number);
-        const midMin = sh * 60 + sm + 240;
-        return { start: baseStart, end: `${pad2(Math.floor(midMin/60))}:${pad2(midMin%60)}`, ratio: 0.5, status };
-      }
-      return { start: baseStart, end: baseEnd, ratio: 1, status };
-    }
-
-    function tickClock() {
+    function updateWorkAndMoney() {
       const now = new Date();
-      const today = isoDate(now);
-      document.getElementById("todayStr").textContent = today;
-      const eff = getEffectiveTimesForDate(today);
-      document.getElementById("startBadge").textContent = eff.start;
-      document.getElementById("endBadge").textContent = eff.end;
+      const iso = todayISO();
+      const dayType = state.calendar[iso]?.type || "일반 근무/출근";
+      const [sh, sm] = (state.settings.startTime || "11:00").split(":").map(Number);
+      const [eh, em] = (state.settings.endTime || "20:00").split(":").map(Number);
 
-      const [sh, sm] = eff.start.split(":").map(Number);
-      const [eh, em] = eff.end.split(":").map(Number);
-      const startDt = new Date(now); startDt.setHours(sh, sm, 0, 0);
-      const endDt = new Date(now); endDt.setHours(eh, em, 0, 0);
+      const startSec = (sh || 11) * 3600 + (sm || 0) * 60;
+      let endSec = (eh || 20) * 3600 + (em || 0) * 60;
+      if (endSec <= startSec) endSec += 86400;
+      const totalSec = Math.max(3600, endSec - startSec);
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
 
-      let remMs = 0, prog = 0;
-      if (eff.status === "leave" || eff.status === "off" || endDt <= startDt) {
-        prog = 1;
-      } else if (now <= startDt) {
-        remMs = endDt - startDt;
-        prog = 0;
-      } else if (now >= endDt) {
-        remMs = 0;
-        prog = 1;
-      } else {
-        remMs = endDt - now;
-        prog = (now - startDt) / (endDt - startDt);
+      const isOff = dayType === "연차" || dayType === "휴무" || now.getDay() === 0 || now.getDay() === 6;
+      let elapsed = 0;
+      if (!isOff) {
+        if (nowSec <= startSec) elapsed = 0;
+        else if (nowSec >= endSec) elapsed = totalSec;
+        else elapsed = nowSec - startSec;
       }
 
-      const h = Math.floor(remMs / 3600000);
-      const m = Math.floor((remMs % 3600000) / 60000);
-      const s = Math.floor((remMs % 60000) / 1000);
-      document.getElementById("remainClock").textContent = `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+      const remainSec = isOff ? 0 : Math.max(0, endSec - Math.min(Math.max(nowSec, startSec), endSec));
+      const pct = isOff ? 100 : Math.min(100, Math.max(0, Math.round((elapsed / totalSec) * 100)));
 
-      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-      const netMonthly = getNetMonthly(now);
-      const dailyNet = Math.round(netMonthly / daysInMonth);
+      document.getElementById("heroDateText").textContent = `${iso} · ${dayType}`;
+      document.getElementById("heroTimeRange").textContent = `출근 ${state.settings.startTime} / 퇴근 ${state.settings.endTime}`;
+      document.getElementById("remainStatusLabel").textContent = isOff ? "오늘 휴식/휴무" : (remainSec > 0 ? "남은 근무 시간" : "오늘 근무 종료");
+      document.getElementById("remainClock").textContent = `${pad2(Math.floor(remainSec / 3600))}:${pad2(Math.floor((remainSec % 3600) / 60))}:${pad2(remainSec % 60)}`;
+      document.getElementById("workProgFill").style.width = `${pct}%`;
+      document.getElementById("workProgPct").textContent = `${pct}%`;
+
+      const fin = loadLedgerData();
+      const dailyEst = Math.round(fin.expectedSalary / 22);
+      const todayEarned = isOff ? 0 : Math.round(dailyEst * (elapsed / totalSec));
       const dayOfMonth = now.getDate();
+      const monthEarned = Math.round(fin.expectedSalary * Math.min(1, dayOfMonth / 30));
 
-      if (st.otActive) st.otSeconds += 1;
-      const baseHourly = netMonthly / Math.max(1, daysInMonth * 8);
-      const otPay = Math.round((st.otSeconds / 3600) * baseHourly * (Number(st.settings.otMult) || 1.5));
+      document.getElementById("mTodayEarned").textContent = krw(todayEarned);
+      document.getElementById("mMonthEarned").textContent = krw(monthEarned);
+      document.getElementById("mBankBal").textContent = krw(fin.includedBal);
+      document.getElementById("mMonthSpend").textContent = krw(fin.monthSpend);
+      document.getElementById("mNextBal").textContent = krw(fin.nextBal);
 
-      const todayEarned = Math.round(dailyNet * eff.ratio * prog) + otPay;
-      const monthEarned = Math.round(dailyNet * (dayOfMonth - 1 + eff.ratio * prog)) + otPay;
+      document.getElementById("qCurBal").textContent = krw(fin.includedBal);
+      document.getElementById("qCurSpend").textContent = krw(fin.monthSpend);
+      document.getElementById("qFixedDeduct").textContent = krw(fin.nonCardFixed);
+      document.getElementById("quickNextSummary").textContent = `다음 달 예상 잔고 ${krw(fin.nextBal)}`;
 
-      document.getElementById("todayEarned").textContent = krw(todayEarned);
-      document.getElementById("monthEarned").textContent = krw(monthEarned);
-      document.getElementById("otStatus").textContent = `야근 수당(${st.settings.otMult}배): ${krw(otPay)} · 30/31일 차감 ${krw(getDayDeduction(30))}/${krw(getDayDeduction(31))}`;
-
-      const otBtn = document.getElementById("otBtn");
-      otBtn.classList.toggle("hidden", now < endDt && eff.status === "work");
-      otBtn.textContent = st.otActive ? "야근 종료" : "야근 시작";
-
-      const pct = Math.round(prog * 100);
-      document.getElementById("progPct").textContent = `${pct}%`;
-      const walker = document.getElementById("walker");
-      const trackW = walker.parentElement.clientWidth || 320;
-      walker.style.left = `${Math.max(4, Math.min(trackW - 92, prog * (trackW - 92)))}px`;
-
-      const imgEl = document.getElementById("walkerImg");
-      const emoEl = document.getElementById("walkerEmoji");
-      const activeChar = (animFrame % 2 === 0 ? st.decor.char1 : (st.decor.char2 || st.decor.char1));
-      if (activeChar) {
-        imgEl.src = activeChar;
-        imgEl.classList.remove("hidden");
-        emoEl.classList.add("hidden");
+      const gTitle = state.goal.title?.trim();
+      const gAmt = Number(state.goal.amount) || 0;
+      if (gTitle && gAmt > 0) {
+        const monthlySurplus = Math.max(100000, fin.expectedSalary - fin.nonCardFixed);
+        const monthsNeeded = Math.max(1, Math.ceil(gAmt / monthlySurplus));
+        document.getElementById("goalSummaryText").textContent = `${gTitle} (${krw(gAmt)}) · 월 여유 예상 ${krw(monthlySurplus)} 기준 약 ${monthsNeeded}개월 소요 예상`;
       } else {
-        imgEl.classList.add("hidden");
-        emoEl.classList.remove("hidden");
-        emoEl.textContent = animFrame % 2 === 0 ? "🚶‍♀️" : "🏃‍♀️";
-      }
-      if (prog > 0 && prog < 1) animFrame += 1;
-
-      renderLedgerSync(monthEarned);
-      renderGoal(monthEarned);
-      checkScheduleAlerts(now, today);
-    }
-
-    function renderLedgerSync(monthEarned) {
-      try {
-        const d = JSON.parse(localStorage.getItem(LEDGER_KEY) || "{}");
-        const bal = (d.accounts||[]).reduce((s,a)=>s+(window.parseCommaNum(a.balance)||0),0);
-        const fix = (d.fixedExpenses||[]).reduce((s,f)=>s+(window.parseCommaNum(f.amount)||0),0);
-        const ym = isoDate(new Date()).slice(0,7);
-        const exp = (d.txs||[]).filter(t=>(t.date||"").startsWith(ym)&&t.type==="expense").reduce((s,t)=>s+(window.parseCommaNum(t.amount)||0),0);
-        const nextBal = bal - (exp + fix) + monthEarned;
-        document.getElementById("gBal").textContent = krw(bal);
-        document.getElementById("gExp").textContent = krw(exp);
-        document.getElementById("gFix").textContent = krw(fix);
-        document.getElementById("projBalance").textContent = `다음 달 예상 ${krw(nextBal)}`;
-      } catch {}
-    }
-
-    function renderGoal(currentEarned) {
-      const g = st.goal;
-      const el = document.getElementById("goalResult");
-      if (!g.name || !(window.parseCommaNum(g.amount) > 0)) {
-        el.textContent = "목표 항목과 금액을 입력하면 남은 일수를 계산해 드립니다.";
-        return;
-      }
-      const saved = Math.max(0, currentEarned - (Number(g.startEarned) || 0));
-      const remAmt = Math.max(0, window.parseCommaNum(g.amount) - saved);
-      const daily = Math.max(1, Math.round(getNetMonthly() / 30));
-      const daysLeft = Math.ceil(remAmt / daily);
-      el.innerHTML = `<strong>${esc(g.name)}</strong> (${krw(g.amount)}) · 누적 ${krw(saved)} · 남은 금액 ${krw(remAmt)} → <strong>약 ${daysLeft}일 더 일하면 달성</strong>`;
-    }
-
-    const alertedKeys = new Set();
-    function checkScheduleAlerts(now, today) {
-      const list = st.events[today] || [];
-      const curMin = now.getHours() * 60 + now.getMinutes();
-      for (const item of list) {
-        const m = String(item).match(/(\d{1,2})(?::(\d{2})|시)/);
-        if (!m) continue;
-        const hh = Number(m[1]);
-        const mm = m[2] ? Number(m[2]) : 0;
-        const evMin = hh * 60 + mm;
-        const diff = evMin - curMin;
-        const key = `${today}_${item}`;
-        if (diff >= 0 && diff <= 10 && !alertedKeys.has(key)) {
-          alertedKeys.add(key);
-          showBubble(`일정 알림 (${diff}분 전): ${item}`);
-        }
+        document.getElementById("goalSummaryText").textContent = "목표 항목과 금액을 입력하면 예상 달성 기간을 계산해 드립니다.";
       }
     }
 
-    function showBubble(msg) {
-      const b = document.getElementById("bubbleToast");
-      b.textContent = msg;
-      b.style.display = "block";
-      setTimeout(() => { b.style.display = "none"; }, 4500);
+    function renderDecor() {
+      document.body.classList.toggle("dark", !!state.dark);
+      const img = document.getElementById("heroImg");
+      const emo = document.getElementById("heroEmoji");
+      if (state.photoType === "image" && state.photoValue) {
+        img.src = state.photoValue;
+        img.style.display = "block";
+        emo.style.display = "none";
+      } else {
+        img.style.display = "none";
+        emo.style.display = "block";
+        emo.textContent = state.photoValue || "🌱";
+      }
+    }
+
+    function renderFold() {
+      const btn = document.getElementById("foldAllBtn");
+      const content = document.getElementById("collapsibleContent");
+      content.style.display = state.collapsed ? "none" : "flex";
+      btn.textContent = state.collapsed ? "펼치기" : "접기";
     }
 
     function renderCalendar() {
       const now = new Date();
       const y = now.getFullYear(), m = now.getMonth();
-      const firstDay = new Date(y, m, 1).getDay();
+      const firstDow = new Date(y, m, 1).getDay();
       const lastDate = new Date(y, m + 1, 0).getDate();
-      const grid = document.getElementById("calGrid");
-      const usedLeave = Object.values(st.dayStatuses).reduce((sum, v) => sum + (v==="leave"?1 : (v==="am_half"||v==="pm_half"?0.5 : 0)), 0);
-      document.getElementById("remLeaveLabel").textContent = `남은 연차: ${Math.max(0, (Number(st.settings.leaveTotal)||0) - usedLeave)}일`;
-      document.getElementById("selDateLabel").textContent = `선택일: ${selectedDate}`;
-      document.getElementById("dayStatusSelect").value = st.dayStatuses[selectedDate] || "work";
+      const dows = ["일", "월", "화", "수", "목", "금", "토"];
 
-      let html = ["일","월","화","수","목","금","토"].map(d=>`<div class="muted">${d}</div>`).join("");
-      for (let i=0; i<firstDay; i++) html += `<div></div>`;
-      for (let d=1; d<=lastDate; d++) {
-        const ds = `${y}-${pad2(m+1)}-${pad2(d)}`;
-        const mark = st.dayStatuses[ds] === "leave" ? "🌴" : (st.dayStatuses[ds]?.includes("half") ? "🌗" : (st.dayStatuses[ds] === "off" ? "휴" : ""));
-        html += `<button type="button" class="day-btn ${ds===selectedDate?"sel":""}" onclick="selectDate('${ds}')">${d}${mark?`<br><span class="muted">${mark}</span>`:""}</button>`;
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join("");
+      for (let i = 0; i < firstDow; i++) html += `<div></div>`;
+      for (let d = 1; d <= lastDate; d++) {
+        const iso = `${y}-${pad2(m + 1)}-${pad2(d)}`;
+        const entry = state.calendar[iso];
+        const hasEv = entry && ((entry.type && entry.type !== "일반 근무/출근") || (entry.events && entry.events.length));
+        html += `<button type="button" class="cal-day ${state.selectedDate === iso ? "sel" : ""} ${hasEv ? "has-ev" : ""}" data-date="${iso}">${d}</button>`;
       }
-      grid.innerHTML = html;
+      document.getElementById("calGrid").innerHTML = html;
 
-      const evs = st.events[selectedDate] || [];
-      document.getElementById("eventList").innerHTML = evs.length
-        ? evs.map((ev, idx) => `<div class="item"><span ondblclick="editEvent(${idx})">${esc(ev)}</span><button type="button" onclick="delEvent(${idx})">삭제</button></div>`).join("")
-        : `<div class="muted">등록된 일정이 없습니다.</div>`;
+      const sel = state.selectedDate || todayISO();
+      document.getElementById("selectedDayLabel").textContent = `선택일: ${sel}`;
+      const cur = state.calendar[sel] || { type: "일반 근무/출근", events: [] };
+      document.getElementById("dayTypeSelect").value = cur.type || "일반 근무/출근";
+
+      const listEl = document.getElementById("dayEventList");
+      const evs = Array.isArray(cur.events) ? cur.events : [];
+      listEl.innerHTML = evs.length
+        ? evs.map((ev, idx) => `<li><span>${ev}</span><button type="button" class="btn danger" data-del-ev="${idx}" style="padding:3px 8px;font-size:11px;">삭제</button></li>`).join("")
+        : `<li><span style="color:var(--muted);">등록된 일정이 없습니다.</span></li>`;
     }
 
-    window.selectDate = (ds) => { selectedDate = ds; renderCalendar(); };
-    window.setDayStatus = (val) => { st.dayStatuses[selectedDate] = val; save(); };
-    window.addEventItem = () => {
-      const inp = document.getElementById("eventInput");
-      const v = inp.value.trim();
-      if (!v) return;
-      st.events[selectedDate] = st.events[selectedDate] || [];
-      st.events[selectedDate].push(v);
-      inp.value = "";
-      save();
-    };
-    window.editEvent = (idx) => {
-      const cur = st.events[selectedDate]?.[idx];
-      const next = prompt("일정 수정:", cur);
-      if (next !== null && next.trim()) { st.events[selectedDate][idx] = next.trim(); save(); }
-    };
-    window.delEvent = (idx) => { st.events[selectedDate].splice(idx, 1); save(); };
-
-    window.saveGoal = () => {
-      const name = document.getElementById("goalName").value.trim();
-      const amount = window.parseCommaNum(document.getElementById("goalAmount").value) || 0;
-      const now = new Date();
-      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-      const dailyNet = Math.round(getNetMonthly(now) / daysInMonth);
-      const startEarned = Math.round(dailyNet * (now.getDate() - 1));
-      st.goal = { name, amount, createdAt: isoDate(now), startEarned };
-      save();
-    };
-
-    const memoBox = document.getElementById("memoBox");
-    const memoDoubleView = document.getElementById("memoDoubleView");
-    memoBox.addEventListener("input", () => {
-      st.memo = memoBox.value;
-      localStorage.setItem(KEY, JSON.stringify(st));
+    document.getElementById("foldAllBtn").addEventListener("click", () => {
+      state.collapsed = !state.collapsed;
+      saveState();
+      renderFold();
     });
-    window.toggleMemoEdit = (editMode) => {
-      memoBox.classList.toggle("hidden", !editMode);
-      memoDoubleView.classList.toggle("hidden", editMode);
-      memoDoubleView.textContent = st.memo || "(더블클릭해서 메모 보기/수정)";
-    };
 
-    window.addTodo = () => {
-      const inp = document.getElementById("todoInput");
-      const t = inp.value.trim();
-      if (!t) return;
-      st.todos.push({ id: "td_"+Date.now(), text: t, done: false });
-      inp.value = "";
-      save();
-    };
-    window.toggleTodo = (id) => {
-      const item = st.todos.find(x=>x.id===id);
-      if (item) { item.done = !item.done; save(); }
-    };
-    window.editTodo = (id) => {
-      const item = st.todos.find(x=>x.id===id);
-      if (!item) return;
-      const next = prompt("할 일 수정:", item.text);
-      if (next !== null && next.trim()) { item.text = next.trim(); save(); }
-    };
-    window.delTodo = (id) => { st.todos = st.todos.filter(x=>x.id!==id); save(); };
+    document.getElementById("toggleSettingsBtn").addEventListener("click", () => {
+      document.getElementById("settingsDrawer").classList.toggle("open");
+    });
 
-    function renderTodos() {
-      document.getElementById("todoList").innerHTML = st.todos.length
-        ? st.todos.map(x => `
-          <div class="item">
-            <label style="display:flex;align-items:center;gap:6px;flex:1;">
-              <input type="checkbox" style="width:auto;" ${x.done?"checked":""} onchange="toggleTodo('${x.id}')" />
-              <span class="${x.done?"done":""}" ondblclick="editTodo('${x.id}')">${esc(x.text)}</span>
-            </label>
-            <button type="button" onclick="delTodo('${x.id}')">삭제</button>
-          </div>`).join("")
-        : `<div class="muted">할 일이 없습니다.</div>`;
-    }
+    document.getElementById("toggleDecorBtn").addEventListener("click", () => {
+      document.getElementById("decorDrawer").classList.toggle("open");
+    });
 
-    window.quickEditTime = (which) => {
-      const cur = which === "start" ? st.settings.startTime : st.settings.endTime;
-      const ans = prompt(`${which==="start"?"출근":"퇴근"} 시각 입력 (예: 930, 18, 2000):`, cur);
-      if (ans === null) return;
-      const parsed = parseTimeStr(ans, cur);
-      if (which === "start") st.settings.startTime = parsed;
-      else st.settings.endTime = parsed;
-      save();
-    };
+    document.getElementById("exitBtn").addEventListener("click", () => {
+      window.close();
+      alert("위젯 탭을 닫으시려면 브라우저 탭 닫기(⌘W)를 눌러 주세요.");
+    });
 
-    window.toggleOvertime = () => { st.otActive = !st.otActive; save(); };
-    window.togglePanel = (id) => {
-      document.getElementById(id).classList.toggle("hidden");
-      syncForms();
-    };
-    window.switchSetTab = (tabId) => {
-      ["payTab","workTab","guideTab"].forEach(id => document.getElementById(id).classList.toggle("hidden", id!==tabId));
-    };
-    window.saveSettings = () => {
-      const s = st.settings;
-      s.grossMonthly = window.parseCommaNum(document.getElementById("sGross").value) || 0;
-      s.payMode = document.getElementById("sPayMode").value;
-      s.hourlyRate = window.parseCommaNum(document.getElementById("sHourly").value) || 11000;
-      s.otMult = Number(document.getElementById("sOtMult").value) || 1.5;
-      s.ded30 = window.parseCommaNum(document.getElementById("sDed30").value) || 71896;
-      s.ded31 = window.parseCommaNum(document.getElementById("sDed31").value) || 69577;
-      s.startTime = parseTimeStr(document.getElementById("sStart").value, "09:00");
-      s.endTime = parseTimeStr(document.getElementById("sEnd").value, "18:00");
-      s.lunchMin = Number(document.getElementById("sLunch").value) || 0;
-      s.payday = Number(document.getElementById("sPayday").value) || 25;
-      s.leaveTotal = Number(document.getElementById("sLeaveTotal").value) || 0;
-      s.workEndDate = document.getElementById("sWorkEnd").value.trim();
-      s.holidayBonus = document.getElementById("sHolidayBonus").checked;
-      s.weeklyRest = document.getElementById("sWeeklyRest").checked;
-      s.autoStart = document.getElementById("sAutoStart").checked;
-      save();
-      showBubble("설정이 저장되었습니다.");
-    };
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+      state.settings = {
+        startTime: document.getElementById("sStart").value || "11:00",
+        endTime: document.getElementById("sEnd").value || "20:00",
+        payMode: document.getElementById("sPayMode").value,
+        grossMonthly: Number(document.getElementById("sGross").value) || 2299000,
+        hourlyRate: Number(document.getElementById("sHourly").value) || 12494
+      };
+      saveState();
+      updateWorkAndMoney();
+      alert("설정을 저장했습니다.");
+    });
 
-    window.toggleDarkMode = () => { st.decor.dark = !st.decor.dark; save(); };
-    window.saveDecor = () => {
-      st.decor.theme = document.getElementById("dTheme").value;
-      st.decor.font = document.getElementById("dFont").value;
-      st.decor.accent = document.getElementById("dAccent").value;
-      st.decor.card = document.getElementById("dCard").value;
-      st.decor.bg = document.getElementById("dBg").value;
-      st.decor.text = document.getElementById("dText").value;
-      save();
-      showBubble("꾸미기 설정이 반영되었습니다.");
-    };
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      state.dark = !state.dark;
+      saveState();
+      renderDecor();
+    });
 
-    const readFileAsDataUrl = (file, cb) => {
+    document.getElementById("photoFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
       if (!file) return;
-      const r = new FileReader();
-      r.onload = () => cb(String(r.result || ""));
-      r.readAsDataURL(file);
-    };
-    document.getElementById("dChar1").addEventListener("change", e => readFileAsDataUrl(e.target.files?.[0], u => { st.decor.char1 = u; save(); }));
-    document.getElementById("dChar2").addEventListener("change", e => readFileAsDataUrl(e.target.files?.[0], u => { st.decor.char2 = u; save(); }));
-    document.getElementById("dTtfFile").addEventListener("change", e => readFileAsDataUrl(e.target.files?.[0], u => { st.decor.fontUrl = u; save(); }));
-
-    window.goHome = () => {
-      selectedDate = isoDate(new Date());
-      document.body.classList.remove("folded", "minimized");
-      document.getElementById("settingsPanel").classList.add("hidden");
-      document.getElementById("decorPanel").classList.add("hidden");
-      renderAll();
-    };
-    window.toggleFold = () => document.body.classList.toggle("folded");
-    window.setMinimized = (v) => document.body.classList.toggle("minimized", !!v);
-    window.closeAppView = () => {
-      if (confirm("위젯 화면을 접어 탭으로 숨길까요?")) setMinimized(true);
-    };
-
-    function syncForms() {
-      const s = st.settings;
-      document.getElementById("sGross").value = s.grossMonthly;
-      document.getElementById("sPayMode").value = s.payMode;
-      document.getElementById("sHourly").value = s.hourlyRate;
-      document.getElementById("sOtMult").value = s.otMult;
-      document.getElementById("sDed30").value = s.ded30;
-      document.getElementById("sDed31").value = s.ded31;
-      document.getElementById("sStart").value = s.startTime;
-      document.getElementById("sEnd").value = s.endTime;
-      document.getElementById("sLunch").value = s.lunchMin;
-      document.getElementById("sPayday").value = s.payday;
-      document.getElementById("sLeaveTotal").value = s.leaveTotal;
-      document.getElementById("sWorkEnd").value = s.workEndDate || "";
-      document.getElementById("sHolidayBonus").checked = !!s.holidayBonus;
-      document.getElementById("sWeeklyRest").checked = !!s.weeklyRest;
-      document.getElementById("sAutoStart").checked = !!s.autoStart;
-      document.getElementById("calcPreview").textContent = `적용 월 환산: ${krw(getNetMonthly())}`;
-
-      document.getElementById("dTheme").value = st.decor.theme || "default";
-      document.getElementById("dFont").value = st.decor.font || "sans";
-      document.getElementById("dAccent").value = st.decor.accent || "#2563eb";
-      if (st.decor.card) document.getElementById("dCard").value = st.decor.card;
-      if (st.decor.bg) document.getElementById("dBg").value = st.decor.bg;
-      if (st.decor.text) document.getElementById("dText").value = st.decor.text;
-
-      memoBox.value = st.memo || "";
-      if (st.goal?.name) document.getElementById("goalName").value = st.goal.name;
-      if (st.goal?.amount) document.getElementById("goalAmount").value = st.goal.amount;
-    }
-
-    function renderAll() {
-      applyAppearance();
-      syncForms();
-      renderCalendar();
-      renderTodos();
-      tickClock();
-    }
-
-    renderAll();
-    setInterval(tickClock, 1000);
-  </script>
-
-<script id="commaOnlyInputScript">
-(function(){
-  window.parseCommaNum = function(val) {
-    const cleaned = String(val ?? "").replace(/[^0-9-]/g, "");
-    const n = Number(cleaned);
-    return Number.isFinite(n) ? n : 0;
-  };
-  window.formatCommaOnly = function(val) {
-    const raw = String(val ?? "").replace(/[^0-9-]/g, "");
-    if (!raw || raw === "-") return raw;
-    const neg = raw.startsWith("-");
-    const digits = raw.replace(/-/g, "").replace(/^0+(?=\d)/, "");
-    if (!digits) return neg ? "-" : "";
-    return (neg ? "-" : "") + Number(digits).toLocaleString("ko-KR");
-  };
-  function isMoneyField(el) {
-    if (!el || el.tagName !== "INPUT") return false;
-    const type = (el.getAttribute("type") || "").toLowerCase();
-    if (["date", "month", "file", "color", "checkbox", "hidden", "radio", "range"].includes(type)) return false;
-    const id = (el.id || "").toLowerCase();
-    const ph = (el.placeholder || "").toLowerCase();
-    const lbl = (el.getAttribute("aria-label") || "").toLowerCase();
-    const hint = id + " " + ph + " " + lbl;
-    return /amt|amount|bal|balance|gross|hourly|ded30|ded31|goalamount|금액|잔고|월급|시급|차감/.test(hint);
-  }
-  function bindComma(el) {
-    if (!isMoneyField(el) || el.dataset.commaBound === "1") return;
-    el.dataset.commaBound = "1";
-    if ((el.type || "").toLowerCase() === "number") {
-      el.type = "text";
-      el.inputMode = "numeric";
-    }
-    const onInput = () => {
-      const formatted = window.formatCommaOnly(el.value);
-      if (el.value !== formatted) el.value = formatted;
-    };
-    el.addEventListener("input", onInput);
-    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
-    Object.defineProperty(el, "value", {
-      get() { return desc.get.call(this); },
-      set(v) { desc.set.call(this, window.formatCommaOnly(v)); },
-      configurable: true
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.photoType = "image";
+        state.photoValue = String(reader.result || "");
+        saveState();
+        renderDecor();
+      };
+      reader.readAsDataURL(file);
     });
-    if (el.value) onInput();
-  }
-  function scan() {
-    document.querySelectorAll("input").forEach(bindComma);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan);
-  else scan();
-  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
-})();
-</script>
 
+    document.getElementById("applyPhotoBtn").addEventListener("click", () => {
+      const val = document.getElementById("photoUrlInput").value.trim();
+      if (!val) return;
+      const isUrl = /^https?:\/\//i.test(val) || val.startsWith("data:image/") || val.startsWith("../");
+      state.photoType = isUrl ? "image" : "emoji";
+      state.photoValue = val;
+      saveState();
+      renderDecor();
+    });
+
+    document.getElementById("resetPhotoBtn").addEventListener("click", () => {
+      state.photoType = "emoji";
+      state.photoValue = "🌱";
+      document.getElementById("photoUrlInput").value = "";
+      saveState();
+      renderDecor();
+    });
+
+    document.getElementById("heroPhotoBox").addEventListener("click", () => {
+      document.getElementById("decorDrawer").classList.add("open");
+    });
+
+    document.getElementById("calGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".cal-day");
+      if (!btn) return;
+      state.selectedDate = btn.dataset.date;
+      saveState();
+      renderCalendar();
+      updateWorkAndMoney();
+    });
+
+    document.getElementById("dayTypeSelect").addEventListener("change", (e) => {
+      const sel = state.selectedDate || todayISO();
+      const prev = state.calendar[sel] || { type: "일반 근무/출근", events: [] };
+      state.calendar[sel] = { ...prev, type: e.target.value };
+      saveState();
+      renderCalendar();
+      updateWorkAndMoney();
+    });
+
+    function addDayEvent() {
+      const inp = document.getElementById("dayNoteInput");
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const sel = state.selectedDate || todayISO();
+      const prev = state.calendar[sel] || { type: document.getElementById("dayTypeSelect").value, events: [] };
+      prev.events = [...(prev.events || []), txt];
+      state.calendar[sel] = prev;
+      inp.value = "";
+      saveState();
+      renderCalendar();
+    }
+
+    document.getElementById("addEventBtn").addEventListener("click", addDayEvent);
+    document.getElementById("dayNoteInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addDayEvent(); }
+    });
+
+    document.getElementById("dayEventList").addEventListener("click", (e) => {
+      const idx = e.target.dataset.delEv;
+      if (idx === undefined) return;
+      const sel = state.selectedDate || todayISO();
+      const prev = state.calendar[sel];
+      if (!prev || !Array.isArray(prev.events)) return;
+      prev.events.splice(Number(idx), 1);
+      saveState();
+      renderCalendar();
+    });
+
+    document.getElementById("saveGoalBtn").addEventListener("click", () => {
+      state.goal = {
+        title: document.getElementById("goalTitle").value.trim(),
+        amount: Number(document.getElementById("goalAmount").value) || 0
+      };
+      saveState();
+      updateWorkAndMoney();
+    });
+
+    // 초기값 주입
+    document.getElementById("sStart").value = state.settings.startTime;
+    document.getElementById("sEnd").value = state.settings.endTime;
+    document.getElementById("sPayMode").value = state.settings.payMode;
+    document.getElementById("sGross").value = state.settings.grossMonthly;
+    document.getElementById("sHourly").value = state.settings.hourlyRate;
+    document.getElementById("goalTitle").value = state.goal.title || "";
+    document.getElementById("goalAmount").value = state.goal.amount || "";
+
+    renderDecor();
+    renderFold();
+    renderCalendar();
+    updateWorkAndMoney();
+    setInterval(updateWorkAndMoney, 1000);
+  </script>
 </body>
 </html>
