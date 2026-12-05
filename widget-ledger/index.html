@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>가계부 위젯</title>
+  <style>
+    body { margin:0; padding:14px; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; background:#111318; color:#f3f4f6; }
+    .box { max-width:380px; margin:0 auto; background:#1b1f27; border:1px solid #2c3240; border-radius:16px; padding:16px; }
+    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .title { font-weight:700; font-size:15px; }
+    .link { font-size:12px; color:#93c5fd; text-decoration:none; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+    .tile { background:#13161c; border:1px solid #282e3b; border-radius:12px; padding:10px; }
+    .lbl { font-size:11px; color:#9ca3af; }
+    .num { font-size:15px; font-weight:700; margin-top:2px; }
+    form { display:flex; gap:6px; }
+    input { flex:1; padding:8px 10px; border-radius:10px; border:1px solid #2e3544; background:#12151b; color:#fff; font-size:13px; }
+    button { padding:8px 12px; border-radius:10px; border:none; background:#3b82f6; color:#fff; font-weight:700; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="top">
+      <span class="title">가계부 위젯</span>
+      <a class="link" href="../web-ledger/index.html">전체 가계부 ↗</a>
+    </div>
+    <div class="grid">
+      <div class="tile"><div class="lbl">현재 총 잔고</div><div id="wBal" class="num">₩0</div></div>
+      <div class="tile"><div class="lbl">다음 달 예상</div><div id="wNext" class="num" style="color:#34d399;">₩0</div></div>
+    </div>
+    <form id="qForm">
+      <input id="qAmt" type="number" placeholder="빠른 지출(원)" required />
+      <input id="qMemo" type="text" placeholder="메모" />
+      <button type="submit">기록</button>
+    </form>
+  </div>
+  <script>
+    const KEY = "thatgirllife_mate_ledger_v1";
+    const krw = (n) => `${Number(n)<0?"-":""}₩${Math.abs(Math.round(Number(n)||0)).toLocaleString("ko-KR")}`;
+    const getD = () => { try{const d=JSON.parse(localStorage.getItem(KEY));return{accounts:d?.accounts||[],fixedExpenses:d?.fixedExpenses||[],txs:d?.txs||[]};}catch{return{accounts:[],fixedExpenses:[],txs:[]};} };
+    function render(){
+      const d = getD();
+      const bal = d.accounts.reduce((s,a)=>s+(Number(a.balance)||0),0);
+      const fix = d.fixedExpenses.reduce((s,f)=>s+(Number(f.amount)||0),0);
+      document.getElementById("wBal").textContent = krw(bal);
+      document.getElementById("wNext").textContent = krw(bal - fix);
+    }
+    document.getElementById("qForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const d = getD(), amt = Number(qAmt.value)||0;
+      d.txs.push({ id:"t_"+Date.now(), type:"expense", date:new Date().toISOString().slice(0,10), amount:amt, accountId:d.accounts[0]?.id||"", category:"간편", memo:qMemo.value.trim() });
+      if(d.accounts[0]) d.accounts[0].balance = (Number(d.accounts[0].balance)||0) - amt;
+      localStorage.setItem(KEY, JSON.stringify(d));
+      qAmt.value=""; qMemo.value=""; render();
+    });
+    render();
+  </script>
+</body>
+</html>

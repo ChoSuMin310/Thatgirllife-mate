@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thatgirllife-mate · 웹 가계부</title>
+  <style>
+    :root { --bg:#f6f7f9; --card:#fff; --text:#181a1f; --muted:#666d7a; --line:#e6e9ef; --primary:#1f2937; --inc:#0f766e; --exp:#dc2626; --r:14px; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:20px 16px 60px; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; background:var(--bg); color:var(--text); }
+    .wrap { max-width:960px; margin:0 auto; }
+    header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+    h1 { margin:0; font-size:22px; }
+    .sub { margin:2px 0 0; font-size:13px; color:var(--muted); }
+    .bar { display:flex; flex-wrap:wrap; gap:8px; }
+    button,input,select { font:inherit; }
+    button { border:1px solid var(--line); background:var(--card); color:var(--text); padding:8px 12px; border-radius:10px; cursor:pointer; font-size:13px; font-weight:600; }
+    button.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+    button.danger { color:var(--exp); border-color:#fecaca; background:#fffafa; }
+    .grid4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:16px; }
+    .label { font-size:12px; color:var(--muted); margin-bottom:4px; }
+    .val { font-size:20px; font-weight:700; }
+    .inc { color:var(--inc); } .exp { color:var(--exp); }
+    .cols { display:grid; grid-template-columns:1.1fr 0.9fr; gap:16px; }
+    @media (max-width:820px){ .cols { grid-template-columns:1fr; } }
+    .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin-bottom:10px; }
+    input,select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:13px; }
+    .list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+    .item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fafbfc; }
+    .title { font-size:14px; font-weight:600; }
+    .meta { font-size:12px; color:var(--muted); }
+    .right { display:flex; align-items:center; gap:8px; }
+    .empty { text-align:center; color:var(--muted); font-size:13px; padding:16px 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Thatgirllife-mate 가계부</h1>
+        <p class="sub">기본 웹사이트 · localStorage + JSON 백업/복원</p>
+      </div>
+      <div class="bar">
+        <button id="exportBtn" class="primary" type="button">JSON 내보내기</button>
+        <button id="importBtn" type="button">JSON 가져오기</button>
+        <button id="resetBtn" type="button">초기화</button>
+        <input id="fileInput" type="file" accept="application/json,.json" hidden />
+      </div>
+    </header>
+
+    <section class="grid4">
+      <div class="card"><div class="label">현재 총 계좌 잔고</div><div id="balEl" class="val">₩0</div></div>
+      <div class="card"><div class="label">월 지출 합계</div><div id="expEl" class="val exp">₩0</div></div>
+      <div class="card"><div class="label">월 고정지출 합계</div><div id="fixEl" class="val">₩0</div></div>
+      <div class="card"><div class="label">다음 달 예상 잔고</div><div id="nextEl" class="val inc">₩0</div></div>
+    </section>
+
+    <div class="cols">
+      <section class="card">
+        <h2 style="margin:0 0 12px;font-size:16px;">거래내역</h2>
+        <form id="txForm">
+          <div class="row">
+            <select id="txType"><option value="expense">지출</option><option value="income">수입</option></select>
+            <input id="txDate" type="date" required />
+            <input id="txAmt" type="number" min="0" step="1" placeholder="금액(원)" required />
+          </div>
+          <div class="row">
+            <select id="txAcc"></select>
+            <input id="txCat" type="text" placeholder="카테고리" />
+            <input id="txMemo" type="text" placeholder="메모" />
+          </div>
+          <button class="primary" type="submit">내역 추가</button>
+        </form>
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center;">
+          <span class="meta">조회 월:</span>
+          <input id="monthInput" type="month" style="max-width:170px;" />
+        </div>
+        <div id="txList" class="list"></div>
+      </section>
+
+      <div>
+        <section class="card" style="margin-bottom:16px;">
+          <h2 style="margin:0 0 12px;font-size:16px;">계좌</h2>
+          <form id="accForm">
+            <div class="row">
+              <input id="accBank" type="text" placeholder="은행" required />
+              <input id="accName" type="text" placeholder="계좌명" required />
+              <input id="accBal" type="number" step="1" placeholder="잔고(원)" required />
+            </div>
+            <button class="primary" type="submit">계좌 추가</button>
+          </form>
+          <div id="accList" class="list"></div>
+        </section>
+
+        <section class="card">
+          <h2 style="margin:0 0 12px;font-size:16px;">월 고정지출</h2>
+          <form id="fixForm">
+            <div class="row">
+              <input id="fixTitle" type="text" placeholder="항목명" required />
+              <input id="fixDay" type="number" min="1" max="31" placeholder="결제일" required />
+              <input id="fixAmt" type="number" min="0" step="1" placeholder="금액(원)" required />
+            </div>
+            <button class="primary" type="submit">고정지출 추가</button>
+          </form>
+          <div id="fixList" class="list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "thatgirllife_mate_ledger_v1";
+    const DEF = { accounts:[{id:"a1",bank:"국민은행",name:"기본통장",balance:0}], fixedExpenses:[], txs:[] };
+    const uid = (p) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`;
+    const krw = (n) => `${Number(n)<0?"-":""}₩${Math.abs(Math.round(Number(n)||0)).toLocaleString("ko-KR")}`;
+    const today = () => new Date().toISOString().slice(0,10);
+    const esc = (s) => String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+
+    let state = (() => {
+      try { const d = JSON.parse(localStorage.getItem(KEY)); return { accounts:d?.accounts||[], fixedExpenses:d?.fixedExpenses||[], txs:d?.txs||[] }; }
+      catch { return structuredClone(DEF); }
+    })();
+
+    const monthInput = document.getElementById("monthInput");
+    document.getElementById("txDate").value = today();
+    monthInput.value = today().slice(0,7);
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+
+    function render() {
+      const bal = state.accounts.reduce((s,a)=>s+(Number(a.balance)||0),0);
+      const fix = state.fixedExpenses.reduce((s,f)=>s+(Number(f.amount)||0),0);
+      const m = monthInput.value || today().slice(0,7);
+      const exp = state.txs.filter(t=>(t.date||"").startsWith(m)&&t.type==="expense").reduce((s,t)=>s+(Number(t.amount)||0),0);
+      const next = bal - fix;
+
+      document.getElementById("balEl").textContent = krw(bal);
+      document.getElementById("expEl").textContent = krw(exp);
+      document.getElementById("fixEl").textContent = krw(fix);
+      const nextEl = document.getElementById("nextEl");
+      nextEl.textContent = krw(next);
+      nextEl.className = `val ${next>=0?"inc":"exp"}`;
+
+      const sel = document.getElementById("txAcc");
+      const prev = sel.value;
+      sel.innerHTML = state.accounts.length ? state.accounts.map(a=>`<option value="${a.id}">${esc(a.bank)}·${esc(a.name)}</option>`).join("") : `<option value="">계좌 없음</option>`;
+      if (state.accounts.some(a=>a.id===prev)) sel.value = prev;
+
+      document.getElementById("accList").innerHTML = state.accounts.length ? state.accounts.map(a=>`
+        <div class="item">
+          <div><div class="title">${esc(a.bank)} · ${esc(a.name)}</div></div>
+          <div class="right"><strong>${krw(a.balance)}</strong><button type="button" onclick="editBal('${a.id}')">수정</button><button type="button" class="danger" onclick="delAcc('${a.id}')">삭제</button></div>
+        </div>`).join("") : `<div class="empty">계좌가 없습니다.</div>`;
+
+      document.getElementById("fixList").innerHTML = state.fixedExpenses.length ? state.fixedExpenses.map(f=>`
+        <div class="item">
+          <div><div class="title">${esc(f.title)}</div><div class="meta">매월 ${f.day}일</div></div>
+          <div class="right"><span class="exp"><strong>${krw(f.amount)}</strong></span><button type="button" class="danger" onclick="delFix('${f.id}')">삭제</button></div>
+        </div>`).join("") : `<div class="empty">고정지출이 없습니다.</div>`;
+
+      const map = Object.fromEntries(state.accounts.map(a=>[a.id,`${a.bank}·${a.name}`]));
+      const list = state.txs.filter(t=>(t.date||"").startsWith(m)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+      document.getElementById("txList").innerHTML = list.length ? list.map(t=>{
+        const inc = t.type==="income";
+        return `<div class="item">
+          <div><div class="title">${inc?"수입":"지출"}${t.category?` · ${esc(t.category)}`:""}${t.memo?` · ${esc(t.memo)}`:""}</div><div class="meta">${esc(t.date)} · ${esc(map[t.accountId]||"미지정")}</div></div>
+          <div class="right"><span class="${inc?"inc":"exp"}"><strong>${inc?"+":"-"}${krw(t.amount)}</strong></span><button type="button" class="danger" onclick="delTx('${t.id}')">삭제</button></div>
+        </div>`;
+      }).join("") : `<div class="empty">${m} 내역이 없습니다.</div>`;
+    }
+
+    window.editBal = (id) => {
+      const a = state.accounts.find(x=>x.id===id); if(!a) return;
+      const v = prompt("새 잔고(원):", String(a.balance||0)); if(v===null) return;
+      const num = Number(String(v).replace(/,/g,"").trim());
+      if(!Number.isFinite(num)) return alert("숫자를 입력하세요.");
+      a.balance = num; save();
+    };
+    window.delAcc = (id) => { state.accounts = state.accounts.filter(x=>x.id!==id); save(); };
+    window.delFix = (id) => { state.fixedExpenses = state.fixedExpenses.filter(x=>x.id!==id); save(); };
+    window.delTx = (id) => {
+      const t = state.txs.find(x=>x.id===id);
+      if(t?.accountId){ const a = state.accounts.find(x=>x.id===t.accountId); if(a) a.balance = (Number(a.balance)||0) + (t.type==="income"?-(Number(t.amount)||0):(Number(t.amount)||0)); }
+      state.txs = state.txs.filter(x=>x.id!==id); save();
+    };
+
+    document.getElementById("accForm").addEventListener("submit", e => {
+      e.preventDefault();
+      state.accounts.push({ id:uid("a"), bank:accBank.value.trim(), name:accName.value.trim(), balance:Number(accBal.value)||0 });
+      e.target.reset(); save();
+    });
+    document.getElementById("fixForm").addEventListener("submit", e => {
+      e.preventDefault();
+      state.fixedExpenses.push({ id:uid("f"), title:fixTitle.value.trim(), day:Number(fixDay.value)||1, amount:Number(fixAmt.value)||0 });
+      e.target.reset(); save();
+    });
+    document.getElementById("txForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const type=txType.value, date=txDate.value||today(), amt=Number(txAmt.value)||0, accId=txAcc.value;
+      state.txs.push({ id:uid("t"), type, date, amount:amt, accountId:accId, category:txCat.value.trim(), memo:txMemo.value.trim() });
+      const a = state.accounts.find(x=>x.id===accId); if(a) a.balance = (Number(a.balance)||0) + (type==="income"?amt:-amt);
+      txAmt.value=""; txMemo.value=""; save();
+    });
+    monthInput.addEventListener("change", render);
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ app:"Thatgirllife-mate", exportedAt:new Date().toISOString(), data:state }, null, 2)], { type:"application/json" });
+      const u = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href=u; a.download=`thatgirllife-mate-${today()}.json`; a.click(); URL.revokeObjectURL(u);
+    });
+    const fileInput = document.getElementById("fileInput");
+    document.getElementById("importBtn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async e => {
+      const f = e.target.files?.[0]; if(!f) return;
+      try {
+        const p = JSON.parse(await f.text()); const d = p?.data && typeof p.data==="object" ? p.data : p;
+        state = { accounts:Array.isArray(d.accounts)?d.accounts:[], fixedExpenses:Array.isArray(d.fixedExpenses)?d.fixedExpenses:[], txs:Array.isArray(d.txs)?d.txs:[] };
+        save(); alert("가져오기 완료");
+      } catch { alert("JSON 형식을 확인하세요."); } finally { e.target.value=""; }
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if(!confirm("초기화할까요?")) return;
+      state = structuredClone(DEF); save();
+    });
+
+    render();
+  </script>
+</body>
+</html>
