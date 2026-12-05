@@ -39,7 +39,6 @@
     }
     .app { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 
-    /* 상단 네비게이션 바 */
     .top-nav {
       display: flex;
       justify-content: space-between;
@@ -75,17 +74,18 @@
       padding: 12px;
     }
 
-    /* 상단 근무·자산 카드 (퇴근카드 문구·야근/30-31일 차감 문구 제외) */
     .hero-top {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: flex-start;
       gap: 8px;
       margin-bottom: 12px;
       flex-wrap: wrap;
     }
     .hero-sub { font-size: 13px; color: var(--muted); font-weight: 600; }
     .hero-title { font-size: 24px; font-weight: 800; margin-top: 2px; }
+    .hero-goal-badge { text-align: right; font-size: 13px; font-weight: 700; }
+    .hero-goal-badge .sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; }
 
     .hero-body {
       display: grid;
@@ -108,7 +108,6 @@
       overflow: hidden;
       cursor: pointer;
       font-size: 42px;
-      position: relative;
     }
     .char-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .char-box.anim { animation: bob 1.4s ease-in-out infinite; }
@@ -164,7 +163,6 @@
     .m-item .v.pos { color: var(--accent); }
     .m-item .v.neg { color: var(--warn); }
 
-    /* 홈 내부 탭 (캘린더 / 메모 / 할 일 / 목표 / 가계부) */
     .inner-tabs {
       display: flex;
       gap: 14px;
@@ -241,7 +239,6 @@
     }
     .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
-    /* 꾸미기 화면 */
     .sec-lbl { font-size: 13px; font-weight: 800; color: var(--muted); margin: 14px 0 8px; }
     .sec-lbl:first-child { margin-top: 0; }
     .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -275,14 +272,8 @@
 
     .target-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
     .palette-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
-    .color-dot {
-      height: 26px;
-      border-radius: 8px;
-      border: 1px solid rgba(0,0,0,.12);
-      cursor: pointer;
-    }
+    .color-dot { height: 26px; border-radius: 8px; border: 1px solid rgba(0,0,0,.12); cursor: pointer; }
 
-    /* 설정 화면 */
     .char-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     @media (max-width: 480px) { .char-grid { grid-template-columns: repeat(2, 1fr); } }
     .char-item {
@@ -294,7 +285,6 @@
       cursor: pointer;
       font-size: 12px;
       font-weight: 700;
-      position: relative;
     }
     .char-item.active { border: 2px solid var(--accent); }
     .char-thumb { height: 52px; display: flex; align-items: center; justify-content: center; font-size: 28px; overflow: hidden; margin-bottom: 4px; }
@@ -319,6 +309,10 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px;
     }
+    .goal-card-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 10px 0; border-bottom: 1px solid var(--line);
+    }
   </style>
 </head>
 <body>
@@ -342,12 +336,18 @@
             <div class="hero-sub" id="heroSubLabel">오늘은 쉬는 날</div>
             <div class="hero-title" id="heroHeadline">남은 근무 시간</div>
           </div>
-          <div class="hero-sub" id="heroDateBadge"></div>
+          <div style="text-align:right;">
+            <div class="hero-sub" id="heroDateBadge"></div>
+            <div class="hero-goal-badge" id="heroGoalSummary" style="display:none;">
+              <div id="heroGoalTitle"></div>
+              <div class="sub" id="heroGoalSub"></div>
+            </div>
+          </div>
         </div>
 
         <div id="collapsibleBody">
           <div class="hero-body">
-            <div class="char-box" id="heroCharBox" title="클릭하면 위젯 꾸미기 화면이 열립니다 (한 번 더 클릭 시 닫힘)">
+            <div class="char-box" id="heroCharBox" title="클릭하면 위젯 꾸미기 화면이 열립니다 (한 번 더 클릭 시 적용 후 닫힘)">
               <span id="heroCharEmoji">🐶</span>
               <img id="heroCharImg" alt="캐릭터" style="display:none;" />
             </div>
@@ -430,15 +430,17 @@
 
         <!-- 목표 탭 -->
         <div id="itab-goal" hidden>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">갖고 싶은 것과 금액을 적으면 언제 살 수 있는지 계산해 드려요.</div>
           <div class="row-flex">
-            <input type="text" id="goalNameInput" placeholder="목표 이름 (예: 여행 자금, 아이패드)" style="flex:1;min-width:150px;" />
-            <input type="number" id="goalTargetInput" placeholder="목표 금액(원)" style="width:130px;" />
-            <button type="button" class="btn primary" id="goalSaveBtn">저장</button>
+            <input type="text" id="goalNameInput" placeholder="갖고 싶은 것" style="flex:1;min-width:140px;" />
+            <input type="text" id="goalAmountInput" inputmode="numeric" placeholder="금액" style="width:130px;text-align:right;" />
+            <button type="button" class="btn primary" id="goalAddBtn">추가</button>
           </div>
-          <div class="sub-box" style="margin-top:10px;" id="goalResultBox">목표와 금액을 저장하면 월 예상 잉여 기준으로 달성 기간을 계산합니다.</div>
+          <div class="sub-box" style="margin-top:10px;" id="goalTodayRateText">오늘 번 ₩0 = 목표의 0.0%</div>
+          <div id="goalItemsList" style="margin-top:6px;"></div>
         </div>
 
-        <!-- 가계부 탭 -->
+        <!-- 가계부 탭 (기존 가계부 위젯 기능 통합) -->
         <div id="itab-ledger" hidden>
           <div class="metrics-grid" style="margin-bottom:10px;">
             <div class="m-item"><div class="k">현재 잔고</div><div class="v" id="lCurBal">₩0</div></div>
@@ -446,6 +448,24 @@
             <div class="m-item"><div class="k">고정지출 차감</div><div class="v" id="lFixedSub">₩0</div></div>
             <div class="m-item"><div class="k">다음 달 예상 잔고</div><div class="v pos" id="lNextBal">₩0</div></div>
           </div>
+
+          <div class="sub-box" style="margin-bottom:10px;">
+            <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:8px;">빠른 가계부 기록</div>
+            <div class="row-flex" style="margin-bottom:8px;">
+              <select id="qTxAccount" style="flex:1;min-width:140px;"></select>
+              <select id="qTxType">
+                <option value="expense">지출</option>
+                <option value="income">수입</option>
+              </select>
+              <input type="text" id="qTxAmount" inputmode="numeric" placeholder="금액" style="width:110px;text-align:right;" />
+            </div>
+            <div class="row-flex">
+              <input type="text" id="qTxMemo" placeholder="메모 (예: 점심, 커피)" style="flex:1;min-width:140px;" />
+              <button type="button" class="btn primary" id="qTxSaveBtn">기록</button>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:6px;" id="qTxStatus"></div>
+          </div>
+
           <div class="row-flex">
             <a class="btn primary" style="flex:1;" href="../widget-ledger/index.html">가계부 위젯 열기</a>
             <a class="btn" style="flex:1;" href="../web-ledger/index.html">기본 웹사이트 열기</a>
@@ -506,34 +526,13 @@
 
       <div class="sec-lbl">근무 설정</div>
       <div class="field-grid">
-        <div class="field">
-          <label>월급 (원)</label>
-          <input type="text" id="setSalary" value="2,299,000" />
-        </div>
-        <div class="field">
-          <label>월급일 (매월)</label>
-          <input type="number" id="setPayday" min="1" max="31" value="5" />
-        </div>
-        <div class="field">
-          <label>출근</label>
-          <input type="time" id="setStart" value="11:00" />
-        </div>
-        <div class="field">
-          <label>퇴근</label>
-          <input type="time" id="setEnd" value="20:00" />
-        </div>
-        <div class="field">
-          <label>점심 시작</label>
-          <input type="time" id="setLunchStart" value="12:00" />
-        </div>
-        <div class="field">
-          <label>점심 끝</label>
-          <input type="time" id="setLunchEnd" value="13:00" />
-        </div>
-        <div class="field">
-          <label>올해 연차 (일)</label>
-          <input type="number" id="setAnnualLeave" min="0" max="60" value="0" />
-        </div>
+        <div class="field"><label>월급 (원)</label><input type="text" id="setSalary" value="2,299,000" /></div>
+        <div class="field"><label>월급일 (매월)</label><input type="number" id="setPayday" min="1" max="31" value="5" /></div>
+        <div class="field"><label>출근</label><input type="time" id="setStart" value="11:00" /></div>
+        <div class="field"><label>퇴근</label><input type="time" id="setEnd" value="20:00" /></div>
+        <div class="field"><label>점심 시작</label><input type="time" id="setLunchStart" value="12:00" /></div>
+        <div class="field"><label>점심 끝</label><input type="time" id="setLunchEnd" value="13:00" /></div>
+        <div class="field"><label>올해 연차 (일)</label><input type="number" id="setAnnualLeave" min="0" max="60" value="0" /></div>
         <div class="field">
           <label>급여 계산 방식</label>
           <select id="setPayMode">
@@ -596,7 +595,7 @@
       "#eab308","#fb923c","#ef4444","#ec4899","#a78bfa","#60a5fa","#2dd4bf","#4ade80",
       "#ca8a04","#ea580c","#dc2626","#db2777","#8b5cf6","#3b82f6","#14b8a6","#22c55e",
       "#a16207","#c2410c","#b91c1c","#be185d","#7c3aed","#2563eb","#0d9488","#16a34a",
-      "#854d0e","#9a3412","#991b1b","#9d174d","#6d28d9","#1d4ed8","#0f766e","#15803d",
+      "#854d0e","#9a3412","#991b1b","#9d174d","#6d28d9","#1e40af","#115e59","#166534",
       "#713f12","#7c2d12","#7f1d1d","#831843","#5b21b6","#1e40af","#115e59","#166534"
     ];
 
@@ -607,6 +606,12 @@
 
     const pad2 = (n) => String(n).padStart(2, "0");
     const krw = (n) => `${Number(n) < 0 ? "-" : ""}₩${Math.abs(Math.round(Number(n) || 0)).toLocaleString("ko-KR")}`;
+    const parseCommaNum = (v) => Number(String(v || "").replace(/[^0-9]/g, "")) || 0;
+    const formatCommaInput = (el) => {
+      const raw = parseCommaNum(el.value);
+      el.value = raw > 0 ? raw.toLocaleString("ko-KR") : "";
+      return raw;
+    };
     const todayISO = () => {
       const d = new Date();
       return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -615,16 +620,15 @@
     function defaultState() {
       const t = todayISO();
       return {
-        view: "home", // home | decor | settings
+        view: "home",
         collapsed: false,
         dark: false,
         theme: "sage",
         font: "system",
-        customFontData: "",
-        customColors: {}, // { accent, card, bg, ink }
+        customColors: {},
         colorTarget: "accent",
         charId: "ganadi",
-        customChars: [], // { id, label, dataUrl }
+        customChars: [],
         animateChar: false,
         settings: {
           salary: 2299000,
@@ -645,7 +649,7 @@
         calendar: {},
         memo: "",
         todos: [],
-        goal: { name: "", amount: 0 }
+        goals: [] // [{ id, name, amount }]
       };
     }
 
@@ -653,6 +657,10 @@
     try {
       const raw = JSON.parse(localStorage.getItem(MAIN_KEY) || "null");
       if (raw && typeof raw === "object") {
+        let migratedGoals = Array.isArray(raw.goals) ? raw.goals : [];
+        if (!migratedGoals.length && raw.goal && raw.goal.name && Number(raw.goal.amount) > 0) {
+          migratedGoals = [{ id: "g1", name: raw.goal.name, amount: Number(raw.goal.amount) }];
+        }
         state = {
           ...defaultState(),
           ...raw,
@@ -661,7 +669,7 @@
           customChars: Array.isArray(raw.customChars) ? raw.customChars : [],
           calendar: raw.calendar && typeof raw.calendar === "object" ? raw.calendar : {},
           todos: Array.isArray(raw.todos) ? raw.todos : [],
-          goal: { ...defaultState().goal, ...(raw.goal || {}) }
+          goals: migratedGoals
         };
       }
     } catch {}
@@ -674,7 +682,6 @@
       document.body.classList.toggle("dark", !!state.dark);
       const base = THEMES[state.theme] || THEMES.sage;
       const root = document.documentElement.style;
-
       if (!state.dark) {
         root.setProperty("--bg", state.customColors.bg || base.bg);
         root.setProperty("--card", state.customColors.card || base.card);
@@ -693,7 +700,7 @@
         root.setProperty("--font", '"Gaegu", "Comic Sans MS", "Apple SD Gothic Neo", sans-serif');
       } else if (state.font === "serif") {
         root.setProperty("--font", 'Georgia, "Nanum Myeongjo", "Apple Myungjo", serif');
-      } else {
+      } else if (state.font !== "uploaded") {
         root.setProperty("--font", '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif');
       }
 
@@ -735,7 +742,7 @@
       return Math.round(base);
     }
 
-    function getLedgerSummary() {
+    function getLedgerData() {
       let v3 = null, sh = null;
       try { v3 = JSON.parse(localStorage.getItem(V3_KEY) || "null"); } catch {}
       try { sh = JSON.parse(localStorage.getItem(SHARED_KEY) || "null"); } catch {}
@@ -760,7 +767,80 @@
       const salaryEst = getNetMonthlySalary();
       const nextBal = bankBal - cardScheduled - fixedRem + salaryEst;
 
-      return { bankBal, monthSpend, nonCardFixed, fixedRem, salaryEst, nextBal };
+      return { accounts, txs, bankBal, monthSpend, nonCardFixed, fixedRem, salaryEst, nextBal };
+    }
+
+    function renderAccountSelect() {
+      const { accounts } = getLedgerData();
+      const sel = document.getElementById("qTxAccount");
+      if (!accounts.length) {
+        sel.innerHTML = `<option value="">기본 통장</option>`;
+        return;
+      }
+      sel.innerHTML = accounts.map((a, i) => {
+        const label = a.name || [a.bank, a.alias, a.accountNumber].filter(Boolean).join(" · ") || `계좌 ${i + 1}`;
+        return `<option value="${a.id || i}">${label}</option>`;
+      }).join("");
+    }
+
+    function countWorkdaysRemaining(targetAmount, dailyEst) {
+      const workdaysSet = new Set(state.settings.workdays || [1, 2, 3, 4, 5]);
+      const now = new Date();
+      let days = 0;
+      let cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const safeDaily = Math.max(1, dailyEst);
+      const neededDays = Math.max(1, Math.ceil(targetAmount / safeDaily));
+      let checked = 0;
+      while (days < neededDays && checked < 730) {
+        const dow = cursor.getDay();
+        const iso = `${cursor.getFullYear()}-${pad2(cursor.getMonth() + 1)}-${pad2(cursor.getDate())}`;
+        const ltype = state.calendar[iso]?.leaveType || "";
+        if (workdaysSet.has(dow) && ltype !== "연차" && ltype !== "휴무") {
+          days++;
+        }
+        if (days < neededDays) {
+          cursor.setDate(cursor.getDate() + 1);
+          checked++;
+        }
+      }
+      const etaDate = `${cursor.getMonth() + 1}/${cursor.getDate()}`;
+      return { days, etaDate };
+    }
+
+    function renderGoals(todayEarned, dailyEst) {
+      const firstGoal = state.goals[0];
+      const badgeEl = document.getElementById("heroGoalSummary");
+      if (firstGoal) {
+        const est = countWorkdaysRemaining(firstGoal.amount, dailyEst);
+        const rate = ((todayEarned / Math.max(1, firstGoal.amount)) * 100).toFixed(1);
+        badgeEl.style.display = "block";
+        document.getElementById("heroGoalTitle").textContent = firstGoal.name;
+        document.getElementById("heroGoalSub").textContent = `${rate}% · ${est.days}일 남음 (${est.etaDate})`;
+        document.getElementById("goalTodayRateText").textContent = `오늘 번 ${krw(todayEarned)} = ${firstGoal.name}의 ${rate}%`;
+      } else {
+        badgeEl.style.display = "none";
+        document.getElementById("goalTodayRateText").textContent = `오늘 번 ${krw(todayEarned)} = 목표의 0.0%`;
+      }
+
+      const listEl = document.getElementById("goalItemsList");
+      listEl.innerHTML = state.goals.length
+        ? state.goals.map((g, idx) => {
+            const est = countWorkdaysRemaining(g.amount, dailyEst);
+            const rate = ((todayEarned / Math.max(1, g.amount)) * 100).toFixed(1);
+            return `
+              <div class="goal-card-row">
+                <div>
+                  <div style="font-weight:800;font-size:14px;">${g.name}</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">${krw(todayEarned)} · ${rate}% · 앞으로 ${est.days}일 근무 (예상 ${est.etaDate})</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="font-weight:800;color:var(--muted);">${krw(g.amount)}</span>
+                  <button type="button" class="nav-btn exit-btn" data-gdel="${idx}">삭제</button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<div style="color:var(--muted);font-size:12px;padding:8px 0;">등록된 목표가 없습니다.</div>`;
     }
 
     function tickClockAndMoney() {
@@ -799,7 +879,7 @@
       document.getElementById("progressFill").style.width = `${pct}%`;
       document.getElementById("progressPct").textContent = `${pct}%`;
 
-      const fin = getLedgerSummary();
+      const fin = getLedgerData();
       const dailyEst = Math.round(fin.salaryEst / 22);
       const todayEarned = isOff ? 0 : Math.round(dailyEst * (elapsed / totalSec));
       const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -818,7 +898,7 @@
 
       const minsLeft = Math.ceil(remainSec / 60);
       document.getElementById("decorPreviewBanner").textContent = `퇴근까지 ${Math.floor(minsLeft / 60)}시간 ${pad2(minsLeft % 60)}분 · ${krw(todayEarned)}`;
-      renderGoalBox(fin);
+      renderGoals(todayEarned, dailyEst);
     }
 
     function renderFold() {
@@ -829,7 +909,6 @@
     function renderCalendar() {
       const [y, m] = (state.calMonth || todayISO().slice(0, 7)).split("-").map(Number);
       document.getElementById("calMonthTitle").textContent = `${y}. ${pad2(m)}`;
-
       const usedAnnual = Object.values(state.calendar).filter(d => d?.leaveType === "연차").length;
       const remAnnual = Math.max(0, (Number(state.settings.annualLeave) || 0) - usedAnnual);
       document.getElementById("leaveRemainText").textContent = `남은 연차 ${remAnnual}일`;
@@ -840,26 +919,20 @@
       const dows = ["일", "월", "화", "수", "목", "금", "토"];
 
       let html = dows.map(d => `<div class="dow">${d}</div>`).join("");
-      for (let i = firstDow - 1; i >= 0; i--) {
-        html += `<button type="button" class="day-btn muted">${prevLast - i}</button>`;
-      }
+      for (let i = firstDow - 1; i >= 0; i--) html += `<button type="button" class="day-btn muted">${prevLast - i}</button>`;
       for (let d = 1; d <= lastDate; d++) {
         const iso = `${y}-${pad2(m)}-${pad2(d)}`;
         const item = state.calendar[iso];
         const marked = !!(item && (item.leaveType || (item.events && item.events.length)));
         html += `<button type="button" class="day-btn ${state.selectedDate === iso ? "selected" : ""} ${marked ? "marked" : ""}" data-iso="${iso}">${d}</button>`;
       }
-      const totalCells = firstDow + lastDate;
-      const trailing = (7 - (totalCells % 7)) % 7;
-      for (let n = 1; n <= trailing; n++) {
-        html += `<button type="button" class="day-btn muted">${n}</button>`;
-      }
+      const trailing = (7 - ((firstDow + lastDate) % 7)) % 7;
+      for (let n = 1; n <= trailing; n++) html += `<button type="button" class="day-btn muted">${n}</button>`;
       document.getElementById("calGrid").innerHTML = html;
 
       const sel = state.selectedDate || todayISO();
       const dt = new Date(`${sel}T00:00:00`);
-      const dowName = dows[dt.getDay()] || "";
-      document.getElementById("calSelectedTitle").textContent = `${dt.getMonth() + 1}월 ${dt.getDate()}일 (${dowName})`;
+      document.getElementById("calSelectedTitle").textContent = `${dt.getMonth() + 1}월 ${dt.getDate()}일 (${dows[dt.getDay()] || ""})`;
 
       const cur = state.calendar[sel] || { leaveType: "", events: [] };
       document.querySelectorAll("#leaveChips .chip-btn").forEach(btn => {
@@ -887,22 +960,9 @@
         : `<li style="color:var(--muted);border:none;">등록된 할 일이 없습니다.</li>`;
     }
 
-    function renderGoalBox(fin) {
-      const g = state.goal || { name: "", amount: 0 };
-      const box = document.getElementById("goalResultBox");
-      if (!g.name || !g.amount) {
-        box.textContent = "목표와 금액을 저장하면 월 예상 잉여 기준으로 달성 기간을 계산합니다.";
-        return;
-      }
-      const monthlySurplus = Math.max(100000, fin.salaryEst - fin.nonCardFixed);
-      const months = Math.max(1, Math.ceil(Number(g.amount) / monthlySurplus));
-      box.innerHTML = `<b>${g.name}</b> · 목표 ${krw(g.amount)}<br/><span style="color:var(--muted);font-size:12px;">월 예상 잉여 ${krw(monthlySurplus)} 기준 약 ${months}개월 소요 예상</span>`;
-    }
-
     function renderDecorUI() {
       document.getElementById("fontSelect").value = state.font || "system";
       document.getElementById("decorDarkToggle").classList.toggle("on", !!state.dark);
-
       document.getElementById("themeGrid").innerHTML = Object.entries(THEMES).map(([key, th]) => `
         <button type="button" class="theme-card ${state.theme === key ? "active" : ""}" data-theme="${key}">
           <div class="swatches">
@@ -913,11 +973,9 @@
           <div>${th.name}</div>
         </button>
       `).join("");
-
       document.querySelectorAll("#colorTargetTabs .chip-btn").forEach(btn => {
         btn.classList.toggle("on", btn.dataset.ctarget === state.colorTarget);
       });
-
       document.getElementById("paletteGrid").innerHTML = PALETTE.map(hex => `
         <button type="button" class="color-dot" style="background:${hex}" data-hex="${hex}" title="${hex}"></button>
       `).join("");
@@ -928,13 +986,10 @@
       const allChars = [...CHAR_PRESETS, ...state.customChars];
       document.getElementById("charGrid").innerHTML = allChars.map(c => `
         <div class="char-item ${state.charId === c.id ? "active" : ""}" data-cid="${c.id}">
-          <div class="char-thumb">
-            ${c.kind === "image" ? `<img src="${c.val}" alt="${c.label}" />` : c.val}
-          </div>
+          <div class="char-thumb">${c.kind === "image" ? `<img src="${c.val}" alt="${c.label}" />` : c.val}</div>
           <div>${c.label}</div>
         </div>
       `).join("");
-
       document.getElementById("animToggle").classList.toggle("on", !!state.animateChar);
       document.getElementById("setSalary").value = Number(s.salary || 0).toLocaleString("ko-KR");
       document.getElementById("setPayday").value = s.payday ?? 5;
@@ -950,21 +1005,19 @@
       document.getElementById("workdaysChips").innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => `
         <button type="button" class="chip-btn ${(s.workdays || []).includes(d) ? "on" : ""}" data-wday="${d}">${dayNames[d]}</button>
       `).join("");
-
       document.querySelectorAll("#alarmChips .chip-btn").forEach(b => b.classList.toggle("on", Number(b.dataset.alarm) === Number(s.alarmMin)));
       document.querySelectorAll("#otChips .chip-btn").forEach(b => b.classList.toggle("on", Number(b.dataset.ot) === Number(s.otMult)));
 
       const net = getNetMonthlySalary();
       const workDaysCount = (s.workdays || []).length || 5;
-      const monthlyDays = workDaysCount * 4;
-      const hourlyEst = Math.round(net / Math.max(1, monthlyDays * 8));
+      const hourlyEst = Math.round(net / Math.max(1, workDaysCount * 4 * 8));
       document.getElementById("workCalcSummary").innerHTML = `
         이번 달 예상 수령액 <b>${krw(net)}</b> · 주 ${workDaysCount}일 기준<br/>
         → 환산 시급 약 <b>${krw(hourlyEst)}</b> · 야근 ${s.otMult}배 적용 시 시간당 <b>${krw(Math.round(hourlyEst * (Number(s.otMult) || 1)))}</b>
       `;
     }
 
-    // 네비게이션 이벤트
+    // 네비게이션
     document.getElementById("navHome").addEventListener("click", () => switchView("home"));
     document.getElementById("navFold").addEventListener("click", () => {
       state.collapsed = !state.collapsed;
@@ -979,17 +1032,11 @@
       alert("위젯 탭을 닫으시려면 브라우저 탭 닫기(⌘W)를 눌러 주세요.");
     });
 
-    // 이미지 클릭 시 꾸미기 창 열기 / 한 번 더 클릭 시 적용 후 닫기
     document.getElementById("heroCharBox").addEventListener("click", () => {
-      if (state.view === "decor") {
-        saveState();
-        switchView("home");
-      } else {
-        switchView("decor");
-      }
+      if (state.view === "decor") { saveState(); switchView("home"); }
+      else { switchView("decor"); }
     });
 
-    // 내부 탭 전환
     document.querySelectorAll(".inner-tab").forEach(tab => {
       tab.addEventListener("click", () => {
         const target = tab.dataset.itab;
@@ -997,32 +1044,29 @@
         ["cal", "memo", "todo", "goal", "ledger"].forEach(k => {
           document.getElementById(`itab-${k}`).hidden = k !== target;
         });
+        if (target === "ledger") renderAccountSelect();
         tickClockAndMoney();
       });
     });
 
-    // 캘린더 조작
+    // 캘린더
     document.getElementById("prevMonthBtn").addEventListener("click", () => {
       const [y, m] = state.calMonth.split("-").map(Number);
       const d = new Date(y, m - 2, 1);
       state.calMonth = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
-      saveState();
-      renderCalendar();
+      saveState(); renderCalendar();
     });
     document.getElementById("nextMonthBtn").addEventListener("click", () => {
       const [y, m] = state.calMonth.split("-").map(Number);
       const d = new Date(y, m, 1);
       state.calMonth = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
-      saveState();
-      renderCalendar();
+      saveState(); renderCalendar();
     });
     document.getElementById("calGrid").addEventListener("click", (e) => {
       const btn = e.target.closest(".day-btn[data-iso]");
       if (!btn) return;
       state.selectedDate = btn.dataset.iso;
-      saveState();
-      renderCalendar();
-      tickClockAndMoney();
+      saveState(); renderCalendar(); tickClockAndMoney();
     });
     document.getElementById("leaveChips").addEventListener("click", (e) => {
       const btn = e.target.closest(".chip-btn[data-ltype]");
@@ -1031,11 +1075,14 @@
       const prev = state.calendar[sel] || { leaveType: "", events: [] };
       prev.leaveType = prev.leaveType === btn.dataset.ltype ? "" : btn.dataset.ltype;
       state.calendar[sel] = prev;
-      saveState();
-      renderCalendar();
-      tickClockAndMoney();
+      saveState(); renderCalendar(); tickClockAndMoney();
     });
+
+    let lastCalAddAt = 0;
     function addCalEvent() {
+      const nowMs = Date.now();
+      if (nowMs - lastCalAddAt < 180) return;
+      lastCalAddAt = nowMs;
       const inp = document.getElementById("calEventInput");
       const txt = inp.value.trim();
       if (!txt) return;
@@ -1044,11 +1091,11 @@
       prev.events = [...(prev.events || []), txt];
       state.calendar[sel] = prev;
       inp.value = "";
-      saveState();
-      renderCalendar();
+      saveState(); renderCalendar();
     }
     document.getElementById("calAddBtn").addEventListener("click", addCalEvent);
     document.getElementById("calEventInput").addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
       if (e.key === "Enter") { e.preventDefault(); addCalEvent(); }
     });
     document.getElementById("calEventList").addEventListener("click", (e) => {
@@ -1056,11 +1103,10 @@
       if (idx === undefined) return;
       const sel = state.selectedDate || todayISO();
       state.calendar[sel]?.events?.splice(Number(idx), 1);
-      saveState();
-      renderCalendar();
+      saveState(); renderCalendar();
     });
 
-    // 메모·할 일·목표 조작
+    // 메모
     const memoArea = document.getElementById("quickMemoArea");
     memoArea.value = state.memo || "";
     memoArea.addEventListener("input", () => {
@@ -1068,48 +1114,111 @@
       saveState();
     });
 
+    // 할 일 (한글 IME 조합 중복 추가 방지)
+    let lastTodoAddAt = 0;
     function addTodo() {
+      const nowMs = Date.now();
+      if (nowMs - lastTodoAddAt < 180) return;
+      lastTodoAddAt = nowMs;
       const inp = document.getElementById("todoInput");
       const txt = inp.value.trim();
       if (!txt) return;
-      state.todos.push({ text: txt, done: false });
       inp.value = "";
+      state.todos.push({ text: txt, done: false });
       saveState();
       renderTodos();
     }
     document.getElementById("todoAddBtn").addEventListener("click", addTodo);
     document.getElementById("todoInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); addTodo(); }
+      if (e.isComposing) return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addTodo();
+      }
     });
     document.getElementById("todoList").addEventListener("click", (e) => {
       if (e.target.matches('input[type="checkbox"]')) {
         const idx = Number(e.target.dataset.tidx);
         if (state.todos[idx]) state.todos[idx].done = e.target.checked;
-        saveState();
-        renderTodos();
+        saveState(); renderTodos();
       } else if (e.target.dataset.tdel !== undefined) {
         state.todos.splice(Number(e.target.dataset.tdel), 1);
-        saveState();
-        renderTodos();
+        saveState(); renderTodos();
       }
     });
 
-    document.getElementById("goalNameInput").value = state.goal.name || "";
-    document.getElementById("goalTargetInput").value = state.goal.amount || "";
-    document.getElementById("goalSaveBtn").addEventListener("click", () => {
-      state.goal = {
-        name: document.getElementById("goalNameInput").value.trim(),
-        amount: Number(document.getElementById("goalTargetInput").value) || 0
-      };
+    // 목표 (금액 3자리 쉼표 자동 포맷 + 추가/삭제)
+    const goalAmtInput = document.getElementById("goalAmountInput");
+    goalAmtInput.addEventListener("input", () => formatCommaInput(goalAmtInput));
+
+    let lastGoalAddAt = 0;
+    function addGoalItem() {
+      const nowMs = Date.now();
+      if (nowMs - lastGoalAddAt < 180) return;
+      lastGoalAddAt = nowMs;
+      const nameEl = document.getElementById("goalNameInput");
+      const name = nameEl.value.trim();
+      const amount = parseCommaNum(goalAmtInput.value);
+      if (!name || amount <= 0) return;
+      state.goals.unshift({ id: Date.now().toString(36), name, amount });
+      nameEl.value = "";
+      goalAmtInput.value = "";
+      saveState();
+      tickClockAndMoney();
+    }
+    document.getElementById("goalAddBtn").addEventListener("click", addGoalItem);
+    goalAmtInput.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      if (e.key === "Enter") { e.preventDefault(); addGoalItem(); }
+    });
+    document.getElementById("goalItemsList").addEventListener("click", (e) => {
+      if (e.target.dataset.gdel === undefined) return;
+      state.goals.splice(Number(e.target.dataset.gdel), 1);
       saveState();
       tickClockAndMoney();
     });
 
-    // 꾸미기 조작
+    // 가계부 빠른 기록
+    const qTxAmt = document.getElementById("qTxAmount");
+    qTxAmt.addEventListener("input", () => formatCommaInput(qTxAmt));
+    document.getElementById("qTxSaveBtn").addEventListener("click", () => {
+      const amt = parseCommaNum(qTxAmt.value);
+      if (amt <= 0) return;
+      const type = document.getElementById("qTxType").value || "expense";
+      const memo = document.getElementById("qTxMemo").value.trim() || (type === "expense" ? "간편 지출" : "간편 수입");
+      const accVal = document.getElementById("qTxAccount").value;
+
+      let v3 = null;
+      try { v3 = JSON.parse(localStorage.getItem(V3_KEY) || "null"); } catch {}
+      if (!v3 || typeof v3 !== "object") v3 = { accounts: [], cards: [], fixedExpenses: [], txs: [] };
+      if (!Array.isArray(v3.accounts)) v3.accounts = [];
+      if (!Array.isArray(v3.txs)) v3.txs = [];
+
+      const accIdx = v3.accounts.findIndex((a, i) => String(a.id || i) === String(accVal));
+      if (accIdx >= 0) {
+        const curB = Number(v3.accounts[accIdx].balance) || 0;
+        v3.accounts[accIdx].balance = type === "income" ? curB + amt : curB - amt;
+      }
+      v3.txs.unshift({
+        id: "tx_" + Date.now().toString(36),
+        date: todayISO(),
+        type,
+        amount: amt,
+        memo,
+        accountId: accIdx >= 0 ? v3.accounts[accIdx].id : undefined
+      });
+      localStorage.setItem(V3_KEY, JSON.stringify(v3));
+
+      qTxAmt.value = "";
+      document.getElementById("qTxMemo").value = "";
+      document.getElementById("qTxStatus").textContent = `${type === "expense" ? "지출" : "수입"} ${krw(amt)} (${memo}) 기록 완료`;
+      tickClockAndMoney();
+    });
+
+    // 꾸미기
     document.getElementById("fontSelect").addEventListener("change", (e) => {
       state.font = e.target.value;
-      saveState();
-      applyAppearance();
+      saveState(); applyAppearance();
     });
     document.getElementById("ttfUploadInput").addEventListener("change", (e) => {
       const f = e.target.files[0];
@@ -1128,18 +1237,14 @@
     });
     document.getElementById("decorDarkToggle").addEventListener("click", () => {
       state.dark = !state.dark;
-      saveState();
-      applyAppearance();
-      renderDecorUI();
+      saveState(); applyAppearance(); renderDecorUI();
     });
     document.getElementById("themeGrid").addEventListener("click", (e) => {
       const card = e.target.closest(".theme-card[data-theme]");
       if (!card) return;
       state.theme = card.dataset.theme;
       state.customColors = {};
-      saveState();
-      applyAppearance();
-      renderDecorUI();
+      saveState(); applyAppearance(); renderDecorUI();
     });
     document.getElementById("colorTargetTabs").addEventListener("click", (e) => {
       const b = e.target.closest(".chip-btn[data-ctarget]");
@@ -1151,8 +1256,7 @@
       const dot = e.target.closest(".color-dot[data-hex]");
       if (!dot) return;
       state.customColors[state.colorTarget || "accent"] = dot.dataset.hex;
-      saveState();
-      applyAppearance();
+      saveState(); applyAppearance();
     });
     document.getElementById("decorPhotoFile").addEventListener("change", (e) => {
       const f = e.target.files[0];
@@ -1162,9 +1266,7 @@
         const id = "img_" + Date.now().toString(36);
         state.customChars.push({ id, label: f.name.slice(0, 8), kind: "image", val: String(r.result || "") });
         state.charId = id;
-        saveState();
-        applyAppearance();
-        renderSettingsUI();
+        saveState(); applyAppearance(); renderSettingsUI();
       };
       r.readAsDataURL(f);
     });
@@ -1176,28 +1278,22 @@
         state.customChars.push({ id, label: val.slice(0, 8), kind: isImg ? "image" : "emoji", val });
         state.charId = id;
       }
-      saveState();
-      applyAppearance();
-      switchView("home");
+      saveState(); applyAppearance(); switchView("home");
     });
 
-    // 설정 조작
+    // 설정
     document.getElementById("charGrid").addEventListener("click", (e) => {
       const item = e.target.closest(".char-item[data-cid]");
       if (!item) return;
       state.charId = item.dataset.cid;
-      saveState();
-      applyAppearance();
-      renderSettingsUI();
+      saveState(); applyAppearance(); renderSettingsUI();
     });
     document.getElementById("animToggle").addEventListener("click", () => {
       state.animateChar = !state.animateChar;
-      saveState();
-      applyAppearance();
-      renderSettingsUI();
+      saveState(); applyAppearance(); renderSettingsUI();
     });
     document.getElementById("setSalary").addEventListener("input", (e) => {
-      const raw = Number(String(e.target.value).replace(/[^0-9]/g, "")) || 0;
+      const raw = parseCommaNum(e.target.value);
       e.target.value = raw.toLocaleString("ko-KR");
     });
     document.getElementById("workdaysChips").addEventListener("click", (e) => {
@@ -1205,8 +1301,7 @@
       if (!b) return;
       const d = Number(b.dataset.wday);
       const set = new Set(state.settings.workdays || []);
-      if (set.has(d)) set.delete(d);
-      else set.add(d);
+      if (set.has(d)) set.delete(d); else set.add(d);
       state.settings.workdays = [...set];
       renderSettingsUI();
     });
@@ -1228,7 +1323,7 @@
     });
     document.getElementById("cancelSettingsBtn").addEventListener("click", () => switchView("home"));
     document.getElementById("saveSettingsBtn").addEventListener("click", () => {
-      state.settings.salary = Number(String(document.getElementById("setSalary").value).replace(/[^0-9]/g, "")) || 0;
+      state.settings.salary = parseCommaNum(document.getElementById("setSalary").value);
       state.settings.payday = Number(document.getElementById("setPayday").value) || 5;
       state.settings.startTime = document.getElementById("setStart").value || "11:00";
       state.settings.endTime = document.getElementById("setEnd").value || "20:00";
@@ -1236,17 +1331,14 @@
       state.settings.lunchEnd = document.getElementById("setLunchEnd").value || "13:00";
       state.settings.annualLeave = Number(document.getElementById("setAnnualLeave").value) || 0;
       state.settings.payMode = document.getElementById("setPayMode").value || "ins4";
-      saveState();
-      applyAppearance();
-      tickClockAndMoney();
-      switchView("home");
+      saveState(); applyAppearance(); tickClockAndMoney(); switchView("home");
     });
 
-    // 초기화
     applyAppearance();
     renderFold();
     renderCalendar();
     renderTodos();
+    renderAccountSelect();
     tickClockAndMoney();
     setInterval(tickClockAndMoney, 1000);
   </script>
